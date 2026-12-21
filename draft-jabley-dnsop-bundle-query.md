@@ -145,27 +145,29 @@ BUNDLE to a responder without support wastes a round trip; {{legacy}}
 describes what such responders do, and {{receiving}} how the
 initiator recovers.
 
-## Constructing BUNDLE Responses at Authoritative Servers {#auth}
+## Constructing BUNDLE Responses {#auth}
 
-An authoritative server constructs a response to a BUNDLE query as
-follows.
+A responder constructs a response to a BUNDLE query as follows. The
+same steps apply to an authoritative server answering from its own
+data and to a recursive resolver constructing a bundle itself (see
+{{recursive}}).
 
-1. If the QNAME is at or below a zone cut for which the server is not
-   authoritative, the server returns a referral, as it would for any
-   other QTYPE. If the QNAME owns a CNAME RR, the server follows the
-   CNAME chain as it would for a query for any data RRTYPE, placing
-   the CNAME RRs in the ANSWER section, for as far as its own data
-   allows. References to the QNAME in the remaining steps then mean
+1. If the responder is an authoritative server and the QNAME is at or
+   below a zone cut for which it is not authoritative, it returns a
+   referral, as it would for any other QTYPE. If the QNAME owns a
+   CNAME RR, the responder follows the CNAME chain as it would for a
+   query for any data RRTYPE, placing the CNAME RRs in the ANSWER
+   section. References to the QNAME in the remaining steps then mean
    the name at the end of the chain.
 
-2. The server determines the bundle. How the server chooses the
+2. The responder determines the bundle. How the responder chooses the
    bundle is a matter of local policy. Absent any such policy, the
    bundle is every A and AAAA RRset that exists at the QNAME, and
    nothing else. The bundle can contain:
 
-   - RRsets of data RRTYPEs that exist at the QNAME, or that the server
-     would synthesise for the QNAME in response to a query for that
-     RRTYPE;
+   - RRsets of data RRTYPEs that exist at the QNAME, or that the
+     responder would synthesise for the QNAME in response to a query
+     for that RRTYPE;
 
    - RRsets that additional section processing for those RRsets would
      produce, for example the addresses of the targets of MX or HTTPS
@@ -173,29 +175,30 @@ follows.
 
    - RRsets owned by other names that are related to the QNAME, such as
      names formed by prefixing the QNAME with underscore labels
-     {{?RFC8552}}, that the server considers useful together with the
-     rest of the bundle.
+     {{?RFC8552}}, that the responder considers useful together with
+     the rest of the bundle.
 
-   RRsets owned by names other than the QNAME MUST be in a zone for
-   which the server is authoritative.
+   An authoritative server MUST only include RRsets owned by names
+   other than the QNAME if they are in a zone for which it is
+   authoritative.
 
-3. The server places the RRsets in the bundle that are owned by the
+3. The responder places the RRsets in the bundle that are owned by the
    QNAME in the ANSWER section, with the corresponding RRSIG RRs when
    DO=1 {{!RFC4035}}.
 
-4. The server places the remaining RRsets in the bundle in the
+4. The responder places the remaining RRsets in the bundle in the
    ADDITIONAL section, with the corresponding RRSIG RRs when DO=1. It
    MUST NOT place RRsets owned by names other than the QNAME in the
    ANSWER section.
 
-5. The server places nothing else in the ANSWER or ADDITIONAL
+5. The responder places nothing else in the ANSWER or ADDITIONAL
    sections, apart from the OPT pseudo-RR {{!RFC6891}}.
 
 6. The response makes no statement about RRtypes that are absent from
-   it. The server does not include proofs of nonexistence for RRtypes
+   it. The responder does not include proofs of nonexistence for RRtypes
    it leaves out, whether or not RRsets of those types exist.
 
-7. If the bundle contains no RRsets owned by the QNAME, the server
+7. If the bundle contains no RRsets owned by the QNAME, the responder
    responds as it would to a query for a single RRTYPE that does not
    exist at the QNAME: NXDOMAIN if the name does not exist, and otherwise NOERROR with an empty ANSWER
    section, in both cases with the usual AUTHORITY section contents and
