@@ -271,9 +271,24 @@ Table of Contents
    query to the authoritative servers, since doing so would discard the
    authoritative server's selection.
 
-   (Open issue: whether resolvers should be permitted to apply their own
-   policy to the address set, e.g. on a network without IPv4
-   connectivity.)
+   A resolver MAY remove RRsets from an address set before returning it
+   to its client, for example because it has knowledge of the client's
+   network that the authoritative server lacks.  A resolver MUST NOT add
+   address RRsets that the authoritative server left out, since doing so
+   would override a deliberate omission; the only exception is AAAA
+   RRsets synthesised by DNS64, described in Section 3.2.  Any filtering
+   that a resolver applies to responses to queries for A or AAAA, such
+   as removing private addresses to mitigate DNS rebinding, or policy
+   applied through a response policy zone, applies equally to the
+   address RRsets in an ADDR response.
+
+   A stub resolver therefore cannot tell whether an omission was made by
+   the authoritative server or by its recursive resolver.  This is no
+   different from the trust a stub resolver already places in its
+   recursive resolver for every other response.  A stub resolver that is
+   not prepared to extend that trust can perform its own recursion, or
+   use an encrypted transport [RFC7858] [RFC8484] [RFC9250] to a
+   resolver it does trust.
 
 3.4.  Receiving ADDR Responses
 
@@ -670,10 +685,24 @@ Table of Contents
               DOI 10.17487/RFC6147, April 2011,
               <https://www.rfc-editor.org/rfc/rfc6147>.
 
+   [RFC7858]  Hu, Z., Zhu, L., Heidemann, J., Mankin, A., Wessels, D.,
+              and P. Hoffman, "Specification for DNS over Transport
+              Layer Security (TLS)", RFC 7858, DOI 10.17487/RFC7858, May
+              2016, <https://www.rfc-editor.org/rfc/rfc7858>.
+
    [RFC8305]  Schinazi, D. and T. Pauly, "Happy Eyeballs Version 2:
               Better Connectivity Using Concurrency", RFC 8305,
               DOI 10.17487/RFC8305, December 2017,
               <https://www.rfc-editor.org/rfc/rfc8305>.
+
+   [RFC8484]  Hoffman, P. and P. McManus, "DNS Queries over HTTPS
+              (DoH)", RFC 8484, DOI 10.17487/RFC8484, October 2018,
+              <https://www.rfc-editor.org/rfc/rfc8484>.
+
+   [RFC9250]  Huitema, C., Dickinson, S., and A. Mankin, "DNS over
+              Dedicated QUIC Connections", RFC 9250,
+              DOI 10.17487/RFC9250, May 2022,
+              <https://www.rfc-editor.org/rfc/rfc9250>.
 
    [RFC9463]  Boucadair, M., Ed., Reddy.K, T., Ed., Wing, D., Cook, N.,
               and T. Jensen, "DHCP and Router Advertisement Options for

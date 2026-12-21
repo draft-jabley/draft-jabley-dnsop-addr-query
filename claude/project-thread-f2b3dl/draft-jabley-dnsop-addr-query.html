@@ -1434,9 +1434,23 @@ combining cached A and AAAA RRsets that were not obtained together in
 an ADDR response if it would have sent an ADDR query to the
 authoritative servers, since doing so would discard the authoritative
 server's selection.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
-<p id="section-3.3-5">(Open issue: whether resolvers should be permitted to apply their own
-policy to the address set, e.g. on a network without IPv4
-connectivity.)<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-5">A resolver <span class="bcp14">MAY</span> remove RRsets from an address set before returning it
+to its client, for example because it has knowledge of the client's
+network that the authoritative server lacks. A resolver <span class="bcp14">MUST NOT</span> add
+address RRsets that the authoritative server left out, since doing so
+would override a deliberate omission; the only exception is AAAA
+RRsets synthesised by DNS64, described in <a href="#auth" class="auto internal xref">Section 3.2</a>. Any filtering that
+a resolver applies to responses to queries for A or AAAA, such as
+removing private addresses to mitigate DNS rebinding, or policy
+applied through a response policy zone, applies equally to the
+address RRsets in an ADDR response.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-6">A stub resolver therefore cannot tell whether an omission was made by
+the authoritative server or by its recursive resolver. This is no
+different from the trust a stub resolver already places in its
+recursive resolver for every other response. A stub resolver that is
+not prepared to extend that trust can perform its own recursion, or
+use an encrypted transport <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span> <span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span> <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span> to
+a resolver it does trust.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="receiving">
@@ -1909,9 +1923,21 @@ Service Parameter Keys (SvcParamKeys)" registry <span>[<a href="#RFC9460" class=
         <dd>
 <span class="refAuthor">Bagnulo, M.</span>, <span class="refAuthor">Sullivan, A.</span>, <span class="refAuthor">Matthews, P.</span>, and <span class="refAuthor">I. van Beijnum</span>, <span class="refTitle">"DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers"</span>, <span class="seriesInfo">RFC 6147</span>, <span class="seriesInfo">DOI 10.17487/RFC6147</span>, <time datetime="2011-04" class="refDate">April 2011</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6147">https://www.rfc-editor.org/rfc/rfc6147</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC7858">[RFC7858]</dt>
+        <dd>
+<span class="refAuthor">Hu, Z.</span>, <span class="refAuthor">Zhu, L.</span>, <span class="refAuthor">Heidemann, J.</span>, <span class="refAuthor">Mankin, A.</span>, <span class="refAuthor">Wessels, D.</span>, and <span class="refAuthor">P. Hoffman</span>, <span class="refTitle">"Specification for DNS over Transport Layer Security (TLS)"</span>, <span class="seriesInfo">RFC 7858</span>, <span class="seriesInfo">DOI 10.17487/RFC7858</span>, <time datetime="2016-05" class="refDate">May 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7858">https://www.rfc-editor.org/rfc/rfc7858</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8305">[RFC8305]</dt>
         <dd>
 <span class="refAuthor">Schinazi, D.</span> and <span class="refAuthor">T. Pauly</span>, <span class="refTitle">"Happy Eyeballs Version 2: Better Connectivity Using Concurrency"</span>, <span class="seriesInfo">RFC 8305</span>, <span class="seriesInfo">DOI 10.17487/RFC8305</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8305">https://www.rfc-editor.org/rfc/rfc8305</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8484">[RFC8484]</dt>
+        <dd>
+<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">P. McManus</span>, <span class="refTitle">"DNS Queries over HTTPS (DoH)"</span>, <span class="seriesInfo">RFC 8484</span>, <span class="seriesInfo">DOI 10.17487/RFC8484</span>, <time datetime="2018-10" class="refDate">October 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8484">https://www.rfc-editor.org/rfc/rfc8484</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9250">[RFC9250]</dt>
+        <dd>
+<span class="refAuthor">Huitema, C.</span>, <span class="refAuthor">Dickinson, S.</span>, and <span class="refAuthor">A. Mankin</span>, <span class="refTitle">"DNS over Dedicated QUIC Connections"</span>, <span class="seriesInfo">RFC 9250</span>, <span class="seriesInfo">DOI 10.17487/RFC9250</span>, <time datetime="2022-05" class="refDate">May 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9250">https://www.rfc-editor.org/rfc/rfc9250</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9463">[RFC9463]</dt>
       <dd>
