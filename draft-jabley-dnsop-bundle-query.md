@@ -465,13 +465,14 @@ stream transport.
 
 # Security Considerations
 
+## Amplification
+
 BUNDLE responses are larger than responses to queries for single
 RRTypes, and the related RRSets permitted in the ADDITIONAL section
 make them larger still. Over UDP this is limited by {{udp}} to
 the size of a combined A and AAAA response, an amplification potential
 that is modest and much smaller than that of an ANY query answered in
-full.
-Larger bundles are only returned over stream transports, which are not
+full. Larger bundles are only returned over stream transports, which are not
 useful for reflection attacks. Responders MAY also answer any BUNDLE
 query over UDP with TC=1.
 
@@ -479,10 +480,14 @@ With DNSSEC, each RRSet in a BUNDLE response carries its own
 signatures, so responses for signed zones are larger again, and more
 so for signature algorithms that produce large signatures.
 
+## Resolver Workload
+
 A recursive resolver that builds a bundle itself (see {{recursive}})
 does more upstream work per client query than it would for a single
 RRType. This is comparable to the work a client causes by sending the
 separate queries itself.
+
+## Integrity of a Bundle
 
 The composition of a bundle is not protected by DNSSEC: a validating
 initiator can verify each RRSet that is present, but cannot tell
@@ -492,6 +497,8 @@ client, for example towards a particular address family. An attacker
 in that position can already block queries for individual types, so
 this does not introduce a new capability, but initiators that need
 assurance can send separate queries.
+
+## Tampering with Discovery
 
 An attacker that can modify SVCB responses can add or remove the
 "bundle" SvcParamKey. Removing it causes initiators to send separate
