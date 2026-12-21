@@ -1,17 +1,17 @@
 <!-- regenerate: off (background section added by hand) -->
 
-# The ADDR Pseudo Query Type
+# The BUNDLE Pseudo Query Type
 
-This is the working area for the individual Internet-Draft, "The ADDR Pseudo Query Type".
+This is the working area for the individual Internet-Draft, "The BUNDLE Pseudo Query Type".
 
-* [Editor's Copy](https://draft-jabley.github.io/draft-jabley-dnsop-addr-query/#go.draft-jabley-dnsop-addr-query.html)
-* [Datatracker Page](https://datatracker.ietf.org/doc/draft-jabley-dnsop-addr-query)
-* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-addr-query)
-* [Compare Editor's Copy to Individual Draft](https://draft-jabley.github.io/draft-jabley-dnsop-addr-query/#go.draft-jabley-dnsop-addr-query.diff)
+* [Editor's Copy](https://draft-jabley.github.io/draft-jabley-dnsop-bundle-query/#go.draft-jabley-dnsop-bundle-query.html)
+* [Datatracker Page](https://datatracker.ietf.org/doc/draft-jabley-dnsop-bundle-query)
+* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-bundle-query)
+* [Compare Editor's Copy to Individual Draft](https://draft-jabley.github.io/draft-jabley-dnsop-bundle-query/#go.draft-jabley-dnsop-bundle-query.diff)
 
 ## Background
 
-A QTYPE to request all available addresses at once. Based on the TYPE65535 functionality implemented on Cloudflare's authoritative DNS servers.
+A pseudo QTYPE that asks the responder for the RRsets it considers most useful for a name. It grew out of the TYPE65535 behaviour of Cloudflare's authoritative DNS servers, which return all A and AAAA RRsets at once (this draft was previously draft-jabley-dnsop-addr-query):
 
     [monster:~]% dig @barbara.ns.cloudflare.com strandkip.nl TYPE65535 +dnssec +multiline +norec
     
@@ -51,7 +51,7 @@ A QTYPE to request all available addresses at once. Based on the TYPE65535 funct
 ## Contributing
 
 See the
-[guidelines for contributions](https://github.com/draft-jabley/draft-jabley-dnsop-addr-query/blob/main/CONTRIBUTING.md).
+[guidelines for contributions](https://github.com/draft-jabley/draft-jabley-dnsop-bundle-query/blob/main/CONTRIBUTING.md).
 
 The contributing file also has tips on how to make contributions, if you
 don't already know how to do that.

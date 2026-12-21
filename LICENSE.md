@@ -1,4 +1,4 @@
 # License
 
 See the
-[guidelines for contributions](https://github.com/draft-jabley/draft-jabley-dnsop-addr-query/blob/main/CONTRIBUTING.md).
+[guidelines for contributions](https://github.com/draft-jabley/draft-jabley-dnsop-bundle-query/blob/main/CONTRIBUTING.md).
