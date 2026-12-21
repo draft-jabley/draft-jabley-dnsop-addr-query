@@ -85,13 +85,15 @@ Table of Contents
    3.  The BUNDLE Query Type
      3.1.  Sending BUNDLE Queries
      3.2.  Constructing BUNDLE Responses at Authoritative Servers
-     3.3.  Failures and Extended DNS Errors
-     3.4.  Handling BUNDLE Queries at Recursive Resolvers
-     3.5.  Receiving BUNDLE Responses
-     3.6.  Discovering Support for BUNDLE
-       3.6.1.  Local Configuration
-       3.6.2.  SVCB Advertisement
-       3.6.3.  Probing
+     3.3.  BUNDLE over UDP
+     3.4.  Truncation
+     3.5.  Failures and Extended DNS Errors
+     3.6.  Handling BUNDLE Queries at Recursive Resolvers
+     3.7.  Receiving BUNDLE Responses
+     3.8.  Discovering Support for BUNDLE
+       3.8.1.  Local Configuration
+       3.8.2.  SVCB Advertisement
+       3.8.3.  Probing
    4.  Behaviour of Existing Software
    5.  Examples
      5.1.  A Web Service
@@ -175,6 +177,11 @@ Table of Contents
 
    "Address RRTYPE" means A or AAAA.
 
+   Stream transport:  DNS over TCP [RFC7766], DNS over TLS [RFC7858],
+      DNS over HTTPS [RFC8484] or DNS over QUIC [RFC9250]: at the time
+      of writing, every standardised transport for DNS messages other
+      than UDP.
+
 3.  The BUNDLE Query Type
 
    BUNDLE is a QTYPE in the range reserved for QTYPEs and Meta-TYPEs by
@@ -191,9 +198,9 @@ Table of Contents
 
    An initiator SHOULD NOT send a query with QTYPE=BUNDLE to a responder
    unless it has discovered that the responder supports BUNDLE, or is
-   probing for support (see Section 3.6).  An initiator that sends
+   probing for support (see Section 3.8).  An initiator that sends
    BUNDLE to a responder without support wastes a round trip; Section 4
-   describes what such responders do, and Section 3.5 how the initiator
+   describes what such responders do, and Section 3.7 how the initiator
    recovers.
 
 3.2.  Constructing BUNDLE Responses at Authoritative Servers
@@ -245,17 +252,37 @@ Table of Contents
    change the well-known incompatibility between DNS64 and DNSSEC
    (Section 5.5 of [RFC6147]).
 
+3.3.  BUNDLE over UDP
+
+   Over UDP, a response to a BUNDLE query carries only address RRsets:
+   the ANSWER section MUST NOT contain RRsets of any other type, other
+   than RRSIG RRs and CNAME RRs, and the ADDITIONAL section MUST NOT
+   contain RRsets placed there under steps 4 or 5 of Section 3.2.  If
+   the bundle the responder would return over a stream transport
+   contains anything else, the responder sets TC=1, prompting the
+   initiator to retry over a stream transport, where the full bundle is
+   returned.
+
+   This keeps BUNDLE over UDP to the modest size of a combined A and
+   AAAA response, which is also what the deployment described in
+   Appendix A returns, and moves larger responses to stream transports,
+   where amplification is not a concern.  An initiator that only wants
+   addresses can use BUNDLE over UDP; one that wants the responder's
+   full selection uses a stream transport from the start.
+
+3.4.  Truncation
+
    If the RRsets in the ANSWER section do not fit within the transport's
    size limit, the server sets TC=1 in the usual way, and MUST NOT
    return a partial bundle in a response that does not have TC=1.
    RRsets in the ADDITIONAL section MAY be left out to make the response
    fit, without setting TC=1, as with any other response.
 
-3.3.  Failures and Extended DNS Errors
+3.5.  Failures and Extended DNS Errors
 
    A responder sometimes cannot obtain some of the RRsets it would
    include in a bundle; this is mainly a concern for recursive resolvers
-   (see Section 3.4).  In that case the responder leaves those RRsets
+   (see Section 3.6).  In that case the responder leaves those RRsets
    out, returns the rest, and includes in the response an Extended DNS
    Error [RFC8914] describing each failure, using the INFO-CODE it would
    have returned in a response to a query for that RRTYPE alone, for
@@ -265,13 +292,13 @@ Table of Contents
    If no RRset can be included because of such failures, the responder
    returns SERVFAIL, with the same Extended DNS Errors.
 
-3.4.  Handling BUNDLE Queries at Recursive Resolvers
+3.6.  Handling BUNDLE Queries at Recursive Resolvers
 
    A recursive resolver that supports BUNDLE and receives a BUNDLE query
    for a name that is not in its cache behaves as follows.
 
    *  If the resolver has discovered that the authoritative servers for
-      the zone concerned support BUNDLE (see Section 3.6), it sends a
+      the zone concerned support BUNDLE (see Section 3.8), it sends a
       BUNDLE query to them and returns the bundle it receives.
 
    *  Otherwise, the resolver sends queries for A and AAAA and
@@ -281,7 +308,7 @@ Table of Contents
 
    A resolver sends a BUNDLE query to an authoritative server only if it
    has discovered that the server supports BUNDLE, or as part of a probe
-   (see Section 3.6.3).
+   (see Section 3.8.3).
 
    The RRsets in a BUNDLE response are ordinary RRsets, and a resolver
    caches them as it would if they had been received in responses to
@@ -319,7 +346,7 @@ Table of Contents
    use an encrypted transport [RFC7858] [RFC8484] [RFC9250] to a
    resolver it does trust.
 
-3.5.  Receiving BUNDLE Responses
+3.7.  Receiving BUNDLE Responses
 
    An initiator that receives a NOERROR response to a BUNDLE query whose
    ANSWER section contains at least one RRset owned by the QNAME (or by
@@ -344,17 +371,17 @@ Table of Contents
    response to a BUNDLE query, or no response, MUST fall back to
    separate queries for the RRTYPEs it needs, and SHOULD record that the
    responder does not support BUNDLE unless the response carries
-   Extended DNS Errors of the kind described in Section 3.3.
+   Extended DNS Errors of the kind described in Section 3.5.
 
    An initiator MAY use RRsets from the ADDITIONAL section, subject to
    the usual rules for additional section data, but MUST NOT treat their
    absence as meaningful.
 
-3.6.  Discovering Support for BUNDLE
+3.8.  Discovering Support for BUNDLE
 
    BUNDLE is intended to work over any transport, including UDP, so
    discovery cannot depend on an authenticated channel.  Instead, safety
-   comes from the fallback rules in Section 3.5: an initiator that sends
+   comes from the fallback rules in Section 3.7: an initiator that sends
    BUNDLE to a responder that does not support it gets an error or an
    empty answer, falls back to separate queries, and loses only a round
    trip.  Discovery mechanisms therefore serve to avoid that wasted
@@ -366,7 +393,7 @@ Table of Contents
    a responder as not supporting BUNDLE SHOULD NOT send BUNDLE queries
    to it until that record expires.
 
-3.6.1.  Local Configuration
+3.8.1.  Local Configuration
 
    Initiators SHOULD support configuration that marks particular
    responders as supporting, or not supporting, BUNDLE.  This suits
@@ -375,7 +402,7 @@ Table of Contents
    arrangement with an authoritative DNS provider.  Configuration
    overrides any other discovery mechanism.
 
-3.6.2.  SVCB Advertisement
+3.8.2.  SVCB Advertisement
 
    A DNS server that supports BUNDLE signals this by including the
    "bundle" SvcParamKey (see Section 8) in the SVCB RRs that describe
@@ -417,7 +444,7 @@ Table of Contents
    to that resolver, over any transport, including the unencrypted
    transport over which the SVCB RR was obtained.  Verified Discovery
    (Section 4.2 of [RFC9462]) is not required, because a false
-   advertisement costs at most a round trip (see Section 3.5).
+   advertisement costs at most a round trip (see Section 3.7).
 
    A recursive resolver that sees "bundle" in the SVCB RRset for a
    nameserver name MAY send BUNDLE queries to every address of that
@@ -433,7 +460,7 @@ Table of Contents
    independent instances answering on the same address, and all of them
    need to support BUNDLE before the address is advertised as doing so.
 
-3.6.3.  Probing
+3.8.3.  Probing
 
    An initiator that has neither configuration nor an SVCB advertisement
    for a responder MAY probe for BUNDLE support.  A recursive resolver
@@ -487,7 +514,7 @@ Table of Contents
 
    A NOERROR response with an empty ANSWER section is the worst of these
    outcomes for BUNDLE, since an initiator could read it as an assertion
-   that the name has no data.  This is why Section 3.5 requires an
+   that the name has no data.  This is why Section 3.7 requires an
    initiator to fall back to separate queries on receiving such a
    response.
 
@@ -506,6 +533,9 @@ Table of Contents
 
    The examples below show the output of the ISC "dig" utility, edited
    for brevity.  Signatures and other long values are elided as "[...]".
+   The first two examples show responses received over a stream
+   transport; over UDP, the responder would have set TC=1 (see
+   Section 3.3).
 
 5.1.  A Web Service
 
@@ -576,32 +606,34 @@ Table of Contents
    An operator that enables BUNDLE on an authoritative server whose
    clients are mostly recursive resolvers without BUNDLE support gains
    nothing until those resolvers learn of it, through configuration, the
-   SVCB advertisement in Section 3.6.2, or probing.
+   SVCB advertisement in Section 3.8.2, or probing.
 
    A responder that applies policy to the bundle should bear in mind
    that clients sending separate queries will still see every RRset.
    BUNDLE does not provide a way to hide data.
 
-   Responders choosing a bundle should keep responses small enough to
-   fit in a single UDP message where possible.  Large bundles push
-   responses to stream transports and reduce the benefit of a single
-   query.
+   Responders choosing a bundle should bear in mind that anything beyond
+   address RRsets is only delivered over stream transports (see
+   Section 3.3), so initiators that use UDP will see such bundles as
+   truncated and retry.  Initiators that routinely want the full bundle
+   are better off using a stream transport from the start.
 
 7.  Security Considerations
 
    BUNDLE responses are larger than responses to queries for single
    RRTYPEs, and the related RRsets permitted in the ADDITIONAL section
-   make them larger still.  This provides amplification potential.  The
-   responder controls the size of the bundle, unlike with QTYPE=ANY
-   where the content of the zone does, so responders SHOULD bound the
-   size of BUNDLE responses sent over UDP, and MAY answer BUNDLE queries
-   over UDP with TC=1.
+   make them larger still.  Over UDP this is limited by Section 3.3 to
+   the size of a combined A and AAAA response, an amplification
+   potential that is modest and in practice much smaller than that of
+   QTYPE=ANY.  Larger bundles are only returned over stream transports,
+   which are not useful for reflection attacks.  Responders MAY also
+   answer any BUNDLE query over UDP with TC=1.
 
    With DNSSEC, each RRset in a BUNDLE response carries its own
    signatures, so responses for signed zones are larger again, and more
    so for signature algorithms that produce large signatures.
 
-   A recursive resolver that builds a bundle itself (see Section 3.4)
+   A recursive resolver that builds a bundle itself (see Section 3.6)
    does more upstream work per client query than it would for a single
    RRTYPE.  This is comparable to the work a client causes by sending
    the separate queries itself.
@@ -620,9 +652,9 @@ Table of Contents
    queries, which is harmless.  Adding it causes initiators to send
    BUNDLE queries to a responder that may not support them.  Because
    initiators fall back to separate queries on an empty or failed BUNDLE
-   response (see Section 3.5), the cost of such an attack is an extra
+   response (see Section 3.7), the cost of such an attack is an extra
    round trip, not a failed resolution.  Probing results (see
-   Section 3.6.3) can likewise be poisoned by an attacker able to spoof
+   Section 3.8.3) can likewise be poisoned by an attacker able to spoof
    authoritative responses, with no worse effect than the same attacker
    could already achieve by spoofing the separate responses.
 
@@ -649,9 +681,9 @@ Table of Contents
    Section 3.1.1 of [RFC6895] asks that a new Meta-TYPE be one whose
    processing is optional.  BUNDLE meets the intent of that requirement
    in the following sense: an initiator only sends a BUNDLE query after
-   discovering support (see Section 3.6), and treats any unexpected
+   discovering support (see Section 3.8), and treats any unexpected
    response, including an empty one, as a reason to fall back to
-   separate queries (see Section 3.5).  Software that does not implement
+   separate queries (see Section 3.7).  Software that does not implement
    BUNDLE is therefore never relied upon to process it correctly.
 
    IANA is also requested to update the "iana-dns-class-rr-type" YANG
@@ -705,6 +737,11 @@ Table of Contents
    [RFC6895]  Eastlake 3rd, D., "Domain Name System (DNS) IANA
               Considerations", BCP 42, RFC 6895, DOI 10.17487/RFC6895,
               April 2013, <https://www.rfc-editor.org/rfc/rfc6895>.
+
+   [RFC7766]  Dickinson, J., Dickinson, S., Bellis, R., Mankin, A., and
+              D. Wessels, "DNS Transport over TCP - Implementation
+              Requirements", RFC 7766, DOI 10.17487/RFC7766, March 2016,
+              <https://www.rfc-editor.org/rfc/rfc7766>.
 
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
