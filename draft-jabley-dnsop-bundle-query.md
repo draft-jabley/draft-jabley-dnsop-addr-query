@@ -117,6 +117,11 @@ ANSWER section of a response to a BUNDLE query for a particular
 
 "Address RRTYPE" means A or AAAA.
 
+Stream transport:
+: DNS over TCP {{!RFC7766}}, DNS over TLS {{?RFC7858}}, DNS over HTTPS
+  {{?RFC8484}} or DNS over QUIC {{?RFC9250}}: at the time of writing,
+  every standardised transport for DNS messages other than UDP.
+
 # The BUNDLE Query Type {#specification}
 
 BUNDLE is a QTYPE in the range reserved for QTYPEs and Meta-TYPEs by
@@ -185,6 +190,25 @@ A DNS64 {{?RFC6147}} resolver includes in the bundle any AAAA RRset it
 would synthesise in response to a query for AAAA. BUNDLE does not
 change the well-known incompatibility between DNS64 and DNSSEC
 ({{Section 5.5 of RFC6147}}).
+
+## BUNDLE over UDP {#udp}
+
+Over UDP, a response to a BUNDLE query carries only address RRsets:
+the ANSWER section MUST NOT contain RRsets of any other type, other
+than RRSIG RRs and CNAME RRs, and the ADDITIONAL section MUST NOT
+contain RRsets placed there under steps 4 or 5 of {{auth}}. If the
+bundle the responder would return over a stream transport contains
+anything else, the responder sets TC=1, prompting the initiator to
+retry over a stream transport, where the full bundle is returned.
+
+This keeps BUNDLE over UDP to the modest size of a combined A and AAAA
+response, which is also what the deployment described in
+{{deployment}} returns, and moves larger responses to stream
+transports, where amplification is not a concern. An initiator that
+only wants addresses can use BUNDLE over UDP; one that wants the
+responder's full selection uses a stream transport from the start.
+
+## Truncation
 
 If the RRsets in the ANSWER section do not fit within the transport's
 size limit, the server sets TC=1 in the usual way, and MUST NOT
@@ -447,6 +471,8 @@ future, but does nothing for software already deployed.
 
 The examples below show the output of the ISC "dig" utility, edited
 for brevity. Signatures and other long values are elided as "[...]".
+The first two examples show responses received over a stream
+transport; over UDP, the responder would have set TC=1 (see {{udp}}).
 
 ## A Web Service
 
@@ -529,20 +555,22 @@ A responder that applies policy to the bundle should bear in mind that
 clients sending separate queries will still see every RRset. BUNDLE
 does not provide a way to hide data.
 
-Responders choosing a bundle should keep responses small enough to
-fit in a single UDP message where possible. Large bundles push
-responses to stream transports and reduce the benefit of a single
-query.
+Responders choosing a bundle should bear in mind that anything beyond
+address RRsets is only delivered over stream transports (see
+{{udp}}), so initiators that use UDP will see such bundles as
+truncated and retry. Initiators that routinely want the full bundle
+are better off using a stream transport from the start.
 
 # Security Considerations
 
 BUNDLE responses are larger than responses to queries for single
 RRTYPEs, and the related RRsets permitted in the ADDITIONAL section
-make them larger still. This provides amplification potential. The
-responder controls the size of the bundle, unlike with QTYPE=ANY
-where the content of the zone does, so responders SHOULD bound the
-size of BUNDLE responses sent over UDP, and MAY answer BUNDLE queries
-over UDP with TC=1.
+make them larger still. Over UDP this is limited by {{udp}} to
+the size of a combined A and AAAA response, an amplification potential
+that is modest and in practice much smaller than that of QTYPE=ANY.
+Larger bundles are only returned over stream transports, which are not
+useful for reflection attacks. Responders MAY also answer any BUNDLE
+query over UDP with TC=1.
 
 With DNSSEC, each RRset in a BUNDLE response carries its own
 signatures, so responses for signed zones are larger again, and more
