@@ -1,25 +1,32 @@
 ---
-title: The ADDR Pseudo Query Type
-docname: draft-jabley-dnsop-addr-query-00
+title: "The ADDR Pseudo Query Type"
+abbrev: "ADDR Query Type"
+category: exp
 
+docname: draft-jabley-dnsop-addr-query-latest
 submissiontype: IETF
-ipr: trust200902
-area: Internet
-wg: DNSOP Working Group
-kw: Internet-Draft
-cat: exp
-
-coding: us-ascii
-pi:
-  - toc
-  - symrefs
-  - sortrefs
+number:
+date:
+consensus: true
+v: 3
+area: "Operations and Management"
+workgroup: "Domain Name System Operations"
+keyword:
+ - dns
+ - qtype
+ - addresses
+venue:
+  group: "Domain Name System Operations"
+  type: "Working Group"
+  mail: "dnsop@ietf.org"
+  arch: "https://mailarchive.ietf.org/arch/browse/dnsop/"
+  github: "draft-jabley/draft-jabley-dnsop-addr-query"
+  latest: "https://draft-jabley.github.io/draft-jabley-dnsop-addr-query/draft-jabley-dnsop-addr-query.html"
 
 author:
-  -
-    ins: J. Abley
-    name: Joe Abley
-    org: Cloudflare
+ -
+    fullname: Joe Abley
+    organization: Cloudflare
     city: Amsterdam
     country: NL
     phone: +31 6 45 56 36 34
@@ -69,11 +76,7 @@ in a single query using a new meta QTYPE.
 
 # Terminology used in this document
 
-The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
-"SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY",
-and "OPTIONAL" in this document are to be interpreted as described
-in BCP 14 {{!RFC2119}} {{!RFC8174}} when, and only when, they appear
-in all capitals, as shown here.
+{::boilerplate bcp14-tagged}
 
 "Initiator" refers to the side that sends a query.  "Responder"
 refers to an authoritative-only server, recursive resolver or other
@@ -183,7 +186,7 @@ this specification.
   ;; Got answer:
   ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4055
   ;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
-    
+
   ;; OPT PSEUDOSECTION:
   ; EDNS: version: 0, flags: do; udp: 4096
   ;; QUESTION SECTION:
@@ -207,12 +210,12 @@ this specification.
   ;; Got answer:
   ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 15495
   ;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
-    
+
   ;; OPT PSEUDOSECTION:
   ; EDNS: version: 0, flags: do; udp: 4096
   ;; QUESTION SECTION:
   ;EXAMPLE.COM.		IN AAAA
-    
+
   ;; ANSWER SECTION:
   EXAMPLE.COM.    86400   IN AAAA 2606:2800:220:1:248:1893:25c8:1946
   EXAMPLE.COM.    86400   IN RRSIG AAAA 13 2 86400 (
@@ -231,12 +234,12 @@ this specification.
   ;; Got answer:
   ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 28915
   ;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
-    
+
   ;; OPT PSEUDOSECTION:
   ; EDNS: version: 0, flags: do; udp: 4096
   ;; QUESTION SECTION:
   ;EXAMPLE.COM.		IN ADDR
-    
+
   ;; ANSWER SECTION:
   EXAMPLE.COM.    86400   IN A 93.184.216.34
   EXAMPLE.COM.    86400   IN RRSIG A 13 2 86400 (
@@ -306,73 +309,73 @@ using the private-use code-point 65535 for ADDR.
 
 ~~~
                  DNS RRTYPE PARAMETER ALLOCATION TEMPLATE
-   
+
    When ready for formal consideration, this template is to be submitted
    to IANA for processing by emailing the template to dns-rrtype-
    applications@ietf.org.
-   
+
    A. Submission Date: 2023-10-10
-   
+
    B.1 Submission Type:  [X] New RRTYPE  [ ] Modification to RRTYPE
    B.2 Kind of RR:  [ ] Data RR  [X] Meta-RR
-   
+
    C. Contact Information for submitter (will be publicly posted):
       Name: Joe Abley                  Email Address: jabley@cloudflare.com
       International telephone number: +31 6 45 56 36 34
       Other contact handles:
-   
+
    D. Motivation for the new RRTYPE application.
       Please keep this part at a high level to inform the Expert and
       reviewers about uses of the RRTYPE.  Most reviewers will be DNS
       experts that may have limited knowledge of your application space.
-   
+
       See draft-jabley-dnsop-addr-query-00 section 1.
-   
+
    E. Description of the proposed RR type.
       This description can be provided in-line in the template, as an
       attachment, or with a publicly available URL.
-   
+
       See draft-jabley-dnsop-addr-query-00 section 3.
-   
+
    F. What existing RRTYPE or RRTYPEs come closest to filling that need
       and why are they unsatisfactory?
-   
+
       The RRTYPEs A and AAAA provide a means of publishing IPv4
       and IPv6 addresses in the DNS. However, in order to obtain
       all IPv4 and IPv6 addresses for a particular owner name, two
       queries are required.  This specification allows the same
       functionality with a single query.
-   
+
       The RRTYPE ANY (referred to as * in RFC 1035) provides a
       means of obtaining all RRTYPEs associated with a single owner
       name in a single query. However, queries with QTYPE=ANY
       provide unacceptable amplification potential for some operators
       and in many cases their use has been curtailed, e.g. see
       RFC 8482.
-   
+
    G. What mnemonic is requested for the new RRTYPE (optional)?
-   
+
       Note: If a mnemonic is not supplied, not allowed, or duplicates an
       existing RRTYPE or CLASS mnemonic, the Expert will assign a
       mnemonic.
-   
+
       ADDR
-   
+
    H. Does the requested RRTYPE make use of any existing IANA registry
       or require the creation of a new IANA subregistry in DNS
       Parameters?  If so, please indicate which registry is to be used
       or created.  If a new subregistry is needed, specify the
       allocation policy for it and its initial contents.  Also include
       what the modification procedures will be.
-   
+
       No.
-   
+
    I. Does the proposal require/expect any changes in DNS
       servers/resolvers that prevent the new type from being processed
       as an unknown RRTYPE (see [RFC3597])?
-   
+
       No.
-   
+
    J. Comments:
 ~~~
 
