@@ -100,6 +100,10 @@ Table of Contents
      4.3.  A Partial Failure
    5.  Operational Considerations
    6.  Security Considerations
+     6.1.  Amplification
+     6.2.  Resolver Workload
+     6.3.  Integrity of a Bundle
+     6.4.  Tampering with Discovery
    7.  IANA Considerations
    8.  References
      8.1.  Normative References
@@ -528,6 +532,8 @@ Table of Contents
 
 6.  Security Considerations
 
+6.1.  Amplification
+
    BUNDLE responses are larger than responses to queries for single
    RRTypes, and the related RRSets permitted in the ADDITIONAL section
    make them larger still.  Over UDP this is limited by Section 3.3 to
@@ -541,10 +547,14 @@ Table of Contents
    signatures, so responses for signed zones are larger again, and more
    so for signature algorithms that produce large signatures.
 
+6.2.  Resolver Workload
+
    A recursive resolver that builds a bundle itself (see Section 3.6)
    does more upstream work per client query than it would for a single
    RRType.  This is comparable to the work a client causes by sending
    the separate queries itself.
+
+6.3.  Integrity of a Bundle
 
    The composition of a bundle is not protected by DNSSEC: a validating
    initiator can verify each RRSet that is present, but cannot tell
@@ -554,6 +564,8 @@ Table of Contents
    in that position can already block queries for individual types, so
    this does not introduce a new capability, but initiators that need
    assurance can send separate queries.
+
+6.4.  Tampering with Discovery
 
    An attacker that can modify SVCB responses can add or remove the
    "bundle" SvcParamKey.  Removing it causes initiators to send separate

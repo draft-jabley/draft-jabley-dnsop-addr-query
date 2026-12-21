@@ -1235,6 +1235,20 @@ that support is missing.<a href="#section-abstract-3" class="pilcrow">¶</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-amplification" class="internal xref">Amplification</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-resolver-workload" class="internal xref">Resolver Workload</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-integrity-of-a-bundle" class="internal xref">Integrity of a Bundle</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
+                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-tampering-with-discovery" class="internal xref">Tampering with Discovery</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
             <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
@@ -1821,31 +1835,56 @@ stream transport.<a href="#section-5-3" class="pilcrow">¶</a></p>
       <h2 id="name-security-considerations">
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
-<p id="section-6-1">BUNDLE responses are larger than responses to queries for single
+<div id="amplification">
+<section id="section-6.1">
+        <h3 id="name-amplification">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-amplification" class="section-name selfRef">Amplification</a>
+        </h3>
+<p id="section-6.1-1">BUNDLE responses are larger than responses to queries for single
 RRTypes, and the related RRSets permitted in the ADDITIONAL section
 make them larger still. Over UDP this is limited by <a href="#udp" class="auto internal xref">Section 3.3</a> to
 the size of a combined A and AAAA response, an amplification potential
 that is modest and much smaller than that of an ANY query answered in
-full.
-Larger bundles are only returned over stream transports, which are not
+full. Larger bundles are only returned over stream transports, which are not
 useful for reflection attacks. Responders <span class="bcp14">MAY</span> also answer any BUNDLE
-query over UDP with TC=1.<a href="#section-6-1" class="pilcrow">¶</a></p>
-<p id="section-6-2">With DNSSEC, each RRSet in a BUNDLE response carries its own
+query over UDP with TC=1.<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.1-2">With DNSSEC, each RRSet in a BUNDLE response carries its own
 signatures, so responses for signed zones are larger again, and more
-so for signature algorithms that produce large signatures.<a href="#section-6-2" class="pilcrow">¶</a></p>
-<p id="section-6-3">A recursive resolver that builds a bundle itself (see <a href="#recursive" class="auto internal xref">Section 3.6</a>)
+so for signature algorithms that produce large signatures.<a href="#section-6.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="resolver-workload">
+<section id="section-6.2">
+        <h3 id="name-resolver-workload">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-resolver-workload" class="section-name selfRef">Resolver Workload</a>
+        </h3>
+<p id="section-6.2-1">A recursive resolver that builds a bundle itself (see <a href="#recursive" class="auto internal xref">Section 3.6</a>)
 does more upstream work per client query than it would for a single
 RRType. This is comparable to the work a client causes by sending the
-separate queries itself.<a href="#section-6-3" class="pilcrow">¶</a></p>
-<p id="section-6-4">The composition of a bundle is not protected by DNSSEC: a validating
+separate queries itself.<a href="#section-6.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="integrity-of-a-bundle">
+<section id="section-6.3">
+        <h3 id="name-integrity-of-a-bundle">
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-integrity-of-a-bundle" class="section-name selfRef">Integrity of a Bundle</a>
+        </h3>
+<p id="section-6.3-1">The composition of a bundle is not protected by DNSSEC: a validating
 initiator can verify each RRSet that is present, but cannot tell
 whether an RRSet was omitted by the authoritative server or removed on
 the way. An attacker on the path could remove an RRSet to steer a
 client, for example towards a particular address family. An attacker
 in that position can already block queries for individual types, so
 this does not introduce a new capability, but initiators that need
-assurance can send separate queries.<a href="#section-6-4" class="pilcrow">¶</a></p>
-<p id="section-6-5">An attacker that can modify SVCB responses can add or remove the
+assurance can send separate queries.<a href="#section-6.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="tampering-with-discovery">
+<section id="section-6.4">
+        <h3 id="name-tampering-with-discovery">
+<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-tampering-with-discovery" class="section-name selfRef">Tampering with Discovery</a>
+        </h3>
+<p id="section-6.4-1">An attacker that can modify SVCB responses can add or remove the
 "bundle" SvcParamKey. Removing it causes initiators to send separate
 queries, which is harmless. Adding it causes initiators to send BUNDLE
 queries to a responder that may not support them. Because initiators
@@ -1854,7 +1893,9 @@ fall back to separate queries on an empty or failed BUNDLE response
 trip, not a failed resolution. Probing results (see <a href="#probing" class="auto internal xref">Section 3.8.3</a>) can
 likewise be poisoned by an attacker able to spoof authoritative
 responses, with no worse effect than the same attacker could already
-achieve by spoofing the separate responses.<a href="#section-6-5" class="pilcrow">¶</a></p>
+achieve by spoofing the separate responses.<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="iana">
