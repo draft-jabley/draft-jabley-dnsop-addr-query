@@ -151,13 +151,18 @@ follows.
 4. The RCODE, the AA flag and the other header flags are those that
    would be common to every component response. If the component
    responses would not share an RCODE and header flags, for example
-   because the QNAME is at a zone cut, the server MUST NOT combine
-   them, and responds with SERVFAIL. (Open issue: whether a more
-   helpful outcome is possible here.)
+   because one of them could not be generated, the responder MUST NOT
+   combine them, and responds with SERVFAIL. The initiator then falls
+   back to separate queries, and learns which component failed.
 
 5. In all other respects the response is constructed normally,
    including the Question section, which contains QTYPE=ADDR, and the
    EDNS(0) OPT pseudo-RR {{!RFC6891}}.
+
+A DNS64 {{?RFC6147}} resolver that receives an ADDR query includes
+any AAAA RRset it would synthesise in response to a query for AAAA in
+the address set, and is subject to the same constraints on DNSSEC as
+it would be for AAAA.
 
 If the QNAME owns a CNAME RR, the CNAME is processed once, as it would
 be for a query for any single address RRTYPE, and the address set is
@@ -225,15 +230,84 @@ support ADDR.
 
 ## Discovering Support for ADDR {#discovery}
 
-This document does not specify a signalling mechanism for ADDR
-support. Initiators learn which responders support ADDR through local
-configuration, for example where the initiator and the responder are
-operated by the same organisation, or where a recursive resolver
-operator has an arrangement with an authoritative DNS provider.
+An initiator learns that a responder supports ADDR in one of three
+ways, listed in order of precedence: local configuration, Discovery of
+Designated Resolvers (for stub resolvers), and probing (for recursive
+resolvers). A stub resolver MUST NOT discover support by probing,
+because a responder without support can return a NOERROR response
+with an empty ANSWER section (see {{legacy}}) that the stub cannot
+distinguish from a name with no addresses. A recursive resolver can
+probe safely, because it has the corresponding A and AAAA responses to
+compare against.
 
-(Open issue: whether an in-band discovery mechanism is needed, and if
-so whether it should reuse the MQTYPE-Response option of
-{{RFC10029}} rather than define a new one.)
+### Local Configuration
+
+Initiators SHOULD support configuration that marks particular
+responders as supporting, or not supporting, ADDR. This suits cases
+where the initiator and the responder are operated by the same
+organisation, or where a recursive resolver operator has an
+arrangement with an authoritative DNS provider. Configuration
+overrides any other discovery mechanism.
+
+### Discovery of Designated Resolvers {#ddr}
+
+A recursive resolver that supports ADDR signals this by including the
+"addr" SvcParamKey (see {{iana}}) in the SVCB RRs it publishes for
+Discovery of Designated Resolvers {{!RFC9462}}, i.e. in its responses
+to queries for _dns.resolver.arpa with QTYPE=SVCB, and in any SVCB RRs
+used for Discovery of Network-designated Resolvers {{?RFC9463}}.
+
+The "addr" SvcParamKey has no value; its presence indicates support.
+Its presentation format is the key name alone, and its wire format
+SvcParamValue is empty. A client MUST treat a non-empty value as a
+malformed SVCB RR.
+
+~~~
+_dns.resolver.arpa.  7200  IN  SVCB  1 dot.example.net. (
+                                     alpn=dot addr )
+~~~
+
+A stub resolver that has completed Verified Discovery of a designated
+resolver ({{Section 4.2 of RFC9462}}) and has seen "addr" in the
+corresponding SVCB RR MAY send ADDR queries to that resolver over the
+designated encrypted transport. A stub resolver MUST NOT infer ADDR
+support from DDR responses that it has not verified in this way,
+since an on-path attacker could otherwise add or remove the key, and
+MUST NOT use the signal for unencrypted transports to the same
+resolver.
+
+A resolver that advertises "addr" MUST support ADDR on every
+transport and address it advertises in the same SVCB RRset.
+
+### Probing by Recursive Resolvers {#probing}
+
+A recursive resolver that has no configuration for an authoritative
+server's address MAY probe for ADDR support as follows.
+
+1. When the resolver next needs to send a query with QTYPE=A or
+   QTYPE=AAAA to that address, it sends queries for A, AAAA and ADDR
+   for the same (QNAME, QCLASS) in parallel.
+
+2. If the ADDR response is NOERROR and its ANSWER section contains
+   exactly the address RRsets present in the A and AAAA responses,
+   or a subset of them, the resolver records the address as
+   supporting ADDR.
+
+3. If the ADDR response is anything else, including NOERROR with an
+   empty ANSWER section when the A or AAAA response was not empty, or
+   FORMERR, NOTIMP, REFUSED, SERVFAIL or no response, the resolver
+   records the address as not supporting ADDR.
+
+4. If the A and AAAA responses were both negative, the probe is
+   inconclusive and nothing is recorded.
+
+Each record carries a timestamp, and the resolver repeats the probe
+when the record is older than a locally configured lifetime. A
+lifetime of one day is suggested as a starting point. Probing costs
+one additional query per authoritative server address per lifetime.
+
+The resolver uses the A and AAAA responses from a probe to answer the
+query that triggered it, regardless of the probe's outcome.
 
 Authoritative servers are often deployed using anycast {{?RFC4786}},
 with many independent instances answering on the same address. All
@@ -390,7 +464,18 @@ queries for one address type, so this does not introduce a new
 capability, but initiators that need assurance can fall back to
 separate queries.
 
-# IANA Considerations
+An on-path attacker that can modify unvalidated DDR responses can add
+or remove the "addr" SvcParamKey. Removing it causes the stub to send
+A and AAAA queries, which is harmless. Adding it causes the stub to
+send ADDR queries to a resolver that may not support them, which can
+result in the stub concluding that a name has no addresses;
+{{ddr}} limits this by restricting the signal to designated
+encrypted transports whose discovery has been verified. Probing results (see {{probing}})
+can likewise be poisoned by an attacker able to spoof authoritative
+responses, with no worse effect than the same attacker could already
+achieve by spoofing A and AAAA responses.
+
+# IANA Considerations {#iana}
 
 IANA is requested to allocate a value for ADDR in the "Resource Record
 (RR) TYPEs" registry within the "Domain Name System (DNS) Parameters"
@@ -410,6 +495,13 @@ template in {{template}} is an alternative.)
 
 IANA is also requested to update the "iana-dns-class-rr-type" YANG
 module as described in {{!RFC9108}}.
+
+IANA is requested to register the following entry in the "DNS SVCB
+Service Parameter Keys (SvcParamKeys)" registry {{!RFC9460}}:
+
+| Number | Name | Meaning                                  | Change Controller | Reference     |
+| ---    | ---  | ---                                      | ---               | ---           |
+| TBD2   | addr | Resolver supports the ADDR pseudo QTYPE  | IETF              | This document |
 
 --- back
 
