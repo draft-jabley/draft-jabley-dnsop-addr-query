@@ -18,7 +18,7 @@
 /versioned/
 Gemfile.lock
 archive.json
-draft-jabley-dnsop-addr-query.xml
+draft-jabley-dnsop-bundle-query.xml
 package-lock.json
 report.xml
 !requirements.txt
