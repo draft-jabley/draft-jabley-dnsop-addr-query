@@ -1183,7 +1183,7 @@ that support is missing.<a href="#section-abstract-3" class="pilcrow">¶</a></p>
                 <p id="section-toc.1-1.3.2.1.1" class="keepWithNext"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-sending-bundle-queries" class="internal xref">Sending BUNDLE Queries</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
-                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-constructing-bundle-respons" class="internal xref">Constructing BUNDLE Responses at Authoritative Servers</a></p>
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-constructing-bundle-respons" class="internal xref">Constructing BUNDLE Responses</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
                 <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-bundle-over-udp" class="internal xref">BUNDLE over UDP</a></p>
@@ -1373,30 +1373,32 @@ initiator recovers.<a href="#section-3.1-2" class="pilcrow">¶</a></p>
 <div id="auth">
 <section id="section-3.2">
         <h3 id="name-constructing-bundle-respons">
-<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-constructing-bundle-respons" class="section-name selfRef">Constructing BUNDLE Responses at Authoritative Servers</a>
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-constructing-bundle-respons" class="section-name selfRef">Constructing BUNDLE Responses</a>
         </h3>
-<p id="section-3.2-1">An authoritative server constructs a response to a BUNDLE query as
-follows.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.2-1">A responder constructs a response to a BUNDLE query as follows. The
+same steps apply to an authoritative server answering from its own
+data and to a recursive resolver constructing a bundle itself (see
+<a href="#recursive" class="auto internal xref">Section 3.6</a>).<a href="#section-3.2-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-3.2-2">
 <li id="section-3.2-2.1">
-            <p id="section-3.2-2.1.1">If the QNAME is at or below a zone cut for which the server is not
-authoritative, the server returns a referral, as it would for any
-other QTYPE. If the QNAME owns a CNAME RR, the server follows the
-CNAME chain as it would for a query for any data RRTYPE, placing
-the CNAME RRs in the ANSWER section, for as far as its own data
-allows. References to the QNAME in the remaining steps then mean
+            <p id="section-3.2-2.1.1">If the responder is an authoritative server and the QNAME is at or
+below a zone cut for which it is not authoritative, it returns a
+referral, as it would for any other QTYPE. If the QNAME owns a
+CNAME RR, the responder follows the CNAME chain as it would for a
+query for any data RRTYPE, placing the CNAME RRs in the ANSWER
+section. References to the QNAME in the remaining steps then mean
 the name at the end of the chain.<a href="#section-3.2-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.2">
-            <p id="section-3.2-2.2.1">The server determines the bundle. How the server chooses the
+            <p id="section-3.2-2.2.1">The responder determines the bundle. How the responder chooses the
 bundle is a matter of local policy. Absent any such policy, the
 bundle is every A and AAAA RRset that exists at the QNAME, and
 nothing else. The bundle can contain:<a href="#section-3.2-2.2.1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-3.2-2.2.2.1">
-                <p id="section-3.2-2.2.2.1.1">RRsets of data RRTYPEs that exist at the QNAME, or that the server
-would synthesise for the QNAME in response to a query for that
-RRTYPE;<a href="#section-3.2-2.2.2.1.1" class="pilcrow">¶</a></p>
+                <p id="section-3.2-2.2.2.1.1">RRsets of data RRTYPEs that exist at the QNAME, or that the
+responder would synthesise for the QNAME in response to a query
+for that RRTYPE;<a href="#section-3.2-2.2.2.1.1" class="pilcrow">¶</a></p>
 </li>
               <li class="normal" id="section-3.2-2.2.2.2">
                 <p id="section-3.2-2.2.2.2.1">RRsets that additional section processing for those RRsets would
@@ -1406,36 +1408,37 @@ RRs; and<a href="#section-3.2-2.2.2.2.1" class="pilcrow">¶</a></p>
               <li class="normal" id="section-3.2-2.2.2.3">
                 <p id="section-3.2-2.2.2.3.1">RRsets owned by other names that are related to the QNAME, such as
 names formed by prefixing the QNAME with underscore labels
-<span>[<a href="#RFC8552" class="cite xref">RFC8552</a>]</span>, that the server considers useful together with the
-rest of the bundle.<a href="#section-3.2-2.2.2.3.1" class="pilcrow">¶</a></p>
+<span>[<a href="#RFC8552" class="cite xref">RFC8552</a>]</span>, that the responder considers useful together with
+the rest of the bundle.<a href="#section-3.2-2.2.2.3.1" class="pilcrow">¶</a></p>
 </li>
             </ul>
 <p id="section-3.2-2.2.3">
-RRsets owned by names other than the QNAME <span class="bcp14">MUST</span> be in a zone for
-which the server is authoritative.<a href="#section-3.2-2.2.3" class="pilcrow">¶</a></p>
+An authoritative server <span class="bcp14">MUST</span> only include RRsets owned by names
+other than the QNAME if they are in a zone for which it is
+authoritative.<a href="#section-3.2-2.2.3" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.3">
-            <p id="section-3.2-2.3.1">The server places the RRsets in the bundle that are owned by the
+            <p id="section-3.2-2.3.1">The responder places the RRsets in the bundle that are owned by the
 QNAME in the ANSWER section, with the corresponding RRSIG RRs when
 DO=1 <span>[<a href="#RFC4035" class="cite xref">RFC4035</a>]</span>.<a href="#section-3.2-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.4">
-            <p id="section-3.2-2.4.1">The server places the remaining RRsets in the bundle in the
+            <p id="section-3.2-2.4.1">The responder places the remaining RRsets in the bundle in the
 ADDITIONAL section, with the corresponding RRSIG RRs when DO=1. It
 <span class="bcp14">MUST NOT</span> place RRsets owned by names other than the QNAME in the
 ANSWER section.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.5">
-            <p id="section-3.2-2.5.1">The server places nothing else in the ANSWER or ADDITIONAL
+            <p id="section-3.2-2.5.1">The responder places nothing else in the ANSWER or ADDITIONAL
 sections, apart from the OPT pseudo-RR <span>[<a href="#RFC6891" class="cite xref">RFC6891</a>]</span>.<a href="#section-3.2-2.5.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.6">
             <p id="section-3.2-2.6.1">The response makes no statement about RRtypes that are absent from
-it. The server does not include proofs of nonexistence for RRtypes
+it. The responder does not include proofs of nonexistence for RRtypes
 it leaves out, whether or not RRsets of those types exist.<a href="#section-3.2-2.6.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.7">
-            <p id="section-3.2-2.7.1">If the bundle contains no RRsets owned by the QNAME, the server
+            <p id="section-3.2-2.7.1">If the bundle contains no RRsets owned by the QNAME, the responder
 responds as it would to a query for a single RRTYPE that does not
 exist at the QNAME: NXDOMAIN if the name does not exist, and otherwise NOERROR with an empty ANSWER
 section, in both cases with the usual AUTHORITY section contents and
