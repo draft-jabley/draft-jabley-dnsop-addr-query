@@ -211,9 +211,24 @@ an ADDR response if it would have sent an ADDR query to the
 authoritative servers, since doing so would discard the authoritative
 server's selection.
 
-(Open issue: whether resolvers should be permitted to apply their own
-policy to the address set, e.g. on a network without IPv4
-connectivity.)
+A resolver MAY remove RRsets from an address set before returning it
+to its client, for example because it has knowledge of the client's
+network that the authoritative server lacks. A resolver MUST NOT add
+address RRsets that the authoritative server left out, since doing so
+would override a deliberate omission; the only exception is AAAA
+RRsets synthesised by DNS64, described in {{auth}}. Any filtering that
+a resolver applies to responses to queries for A or AAAA, such as
+removing private addresses to mitigate DNS rebinding, or policy
+applied through a response policy zone, applies equally to the
+address RRsets in an ADDR response.
+
+A stub resolver therefore cannot tell whether an omission was made by
+the authoritative server or by its recursive resolver. This is no
+different from the trust a stub resolver already places in its
+recursive resolver for every other response. A stub resolver that is
+not prepared to extend that trust can perform its own recursion, or
+use an encrypted transport {{?RFC7858}} {{?RFC8484}} {{?RFC9250}} to
+a resolver it does trust.
 
 ## Receiving ADDR Responses {#receiving}
 
