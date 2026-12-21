@@ -1257,19 +1257,22 @@ that support is missing.<a href="#section-abstract-3" class="pilcrow">¶</a></p>
                 <p id="section-toc.1-1.9.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-why-the-responder-chooses" class="internal xref">Why the Responder Chooses</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
-                <p id="section-toc.1-1.9.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-why-there-are-no-proofs-of-" class="internal xref">Why There Are No Proofs of Nonexistence</a></p>
+                <p id="section-toc.1-1.9.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-why-not-redefine-any" class="internal xref">Why Not Redefine ANY</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.3">
-                <p id="section-toc.1-1.9.2.3.1"><a href="#appendix-A.3" class="auto internal xref">A.3</a>.  <a href="#name-why-resolvers-may-remove-bu" class="internal xref">Why Resolvers May Remove but Not Add</a></p>
+                <p id="section-toc.1-1.9.2.3.1"><a href="#appendix-A.3" class="auto internal xref">A.3</a>.  <a href="#name-why-there-are-no-proofs-of-" class="internal xref">Why There Are No Proofs of Nonexistence</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.4">
-                <p id="section-toc.1-1.9.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-why-udp-carries-only-addres" class="internal xref">Why UDP Carries Only Addresses</a></p>
+                <p id="section-toc.1-1.9.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-why-resolvers-may-remove-bu" class="internal xref">Why Resolvers May Remove but Not Add</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.5">
-                <p id="section-toc.1-1.9.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-why-discovery-needs-no-auth" class="internal xref">Why Discovery Needs No Authentication</a></p>
+                <p id="section-toc.1-1.9.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-why-udp-carries-only-addres" class="internal xref">Why UDP Carries Only Addresses</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.6">
-                <p id="section-toc.1-1.9.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-why-recursive-resolvers-may" class="internal xref">Why Recursive Resolvers May Guess</a></p>
+                <p id="section-toc.1-1.9.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-why-discovery-needs-no-auth" class="internal xref">Why Discovery Needs No Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.7">
+                <p id="section-toc.1-1.9.2.7.1"><a href="#appendix-A.7" class="auto internal xref">A.7</a>.  <a href="#name-why-recursive-resolvers-may" class="internal xref">Why Recursive Resolvers May Guess</a></p>
 </li>
             </ul>
 </li>
@@ -1324,11 +1327,14 @@ useful answer for the owner name, and returns them together.<a href="#section-1-
 specific set of RRsets should use that mechanism, or separate queries.
 BUNDLE is for the case where the client is content to let the
 responder decide.<a href="#section-1-5" class="pilcrow">¶</a></p>
-<p id="section-1-6">BUNDLE also differs from QTYPE=ANY. A responder to an ANY query may
+<p id="section-1-6">BUNDLE is not a revival of QTYPE=ANY. A responder to an ANY query may
 return any subset of the RRsets at the name, including a single
-arbitrary one <span>[<a href="#RFC8482" class="cite xref">RFC8482</a>]</span>, and clients cannot rely on the response
-for anything. A response to a BUNDLE query is the responder's
-deliberate selection of what is useful.<a href="#section-1-6" class="pilcrow">¶</a></p>
+arbitrary one <span>[<a href="#RFC8482" class="cite xref">RFC8482</a>]</span>, so clients cannot rely on the response for
+anything, and support for ANY is being reduced further
+<span>[<a href="#I-D.jabley-dnsop-no-longer-support-any" class="cite xref">I-D.jabley-dnsop-no-longer-support-any</a>]</span>. BUNDLE does not use ANY
+queries. A response to a BUNDLE query is the responder's deliberate
+selection of what is useful, and its size over UDP is bounded
+(<a href="#udp" class="auto internal xref">Section 3.3</a>).<a href="#section-1-6" class="pilcrow">¶</a></p>
 <p id="section-1-7">An early, narrower form of this mechanism, returning A and AAAA RRsets
 only, has been deployed on Cloudflare's authoritative DNS servers since
 around 2016; see <a href="#deployment" class="auto internal xref">Appendix C</a>.<a href="#section-1-7" class="pilcrow">¶</a></p>
@@ -1345,23 +1351,40 @@ described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</s
 appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
 <p id="section-2-2">This document assumes familiarity with DNS terminology as described in
 <span>[<a href="#RFC9499" class="cite xref">RFC9499</a>]</span>.<a href="#section-2-2" class="pilcrow">¶</a></p>
-<p id="section-2-3">"Initiator" refers to the side that sends a query. "Responder" refers
-to an authoritative server, recursive resolver or other DNS component
-that receives queries and generates responses. A recursive resolver is
-both a responder (to its clients) and an initiator (towards
-authoritative servers).<a href="#section-2-3" class="pilcrow">¶</a></p>
-<p id="section-2-4">"Bundle" means the set of RRsets that a responder selects as most
-useful in response to a BUNDLE query for a particular (QNAME, QCLASS).
-A bundle has two parts: RRsets owned by the QNAME, which are returned
-in the ANSWER section, and related RRsets owned by other names, which
-are returned in the ADDITIONAL section.<a href="#section-2-4" class="pilcrow">¶</a></p>
-<p id="section-2-5">"Address RRTYPE" means A or AAAA.<a href="#section-2-5" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-2-6">
-        <dt id="section-2-6.1">Stream transport:</dt>
-        <dd style="margin-left: 1.5em" id="section-2-6.2">
-          <p id="section-2-6.2.1">DNS over TCP <span>[<a href="#RFC7766" class="cite xref">RFC7766</a>]</span>, DNS over TLS <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span>, DNS over HTTPS
+<p id="section-2-3">The following terms are used in this document.<a href="#section-2-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-4">
+        <dt id="section-2-4.1">Initiator:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.2">
+          <p id="section-2-4.2.1">A DNS component that sends a query, such as a stub resolver, or a
+recursive resolver sending queries to authoritative servers.<a href="#section-2-4.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.3">Responder:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.4">
+          <p id="section-2-4.4.1">A DNS component that receives queries and generates responses, such
+as an authoritative server, or a recursive resolver answering its
+clients. A recursive resolver is both a responder and an initiator.<a href="#section-2-4.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.5">Bundle:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.6">
+          <p id="section-2-4.6.1">The set of RRsets that a responder selects as most useful in
+response to a BUNDLE query for a particular (QNAME, QCLASS). A bundle
+has two parts: RRsets owned by the QNAME, which are returned in the
+ANSWER section, and related RRsets owned by other names, which are
+returned in the ADDITIONAL section.<a href="#section-2-4.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.7">Address RRTYPE:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.8">
+          <p id="section-2-4.8.1">A or AAAA.<a href="#section-2-4.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.9">Stream transport:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.10">
+          <p id="section-2-4.10.1">DNS over TCP <span>[<a href="#RFC7766" class="cite xref">RFC7766</a>]</span>, DNS over TLS <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span>, DNS over HTTPS
 <span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span> or DNS over QUIC <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span>: at the time of writing,
-every standardised transport for DNS messages other than UDP.<a href="#section-2-6.2.1" class="pilcrow">¶</a></p>
+every standardised transport for DNS messages other than UDP.<a href="#section-2-4.10.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1400,10 +1423,11 @@ data or a recursive resolver building a bundle itself
 <li id="section-3.2-2.1">
             <p id="section-3.2-2.1.1">An authoritative server that is not authoritative for the QNAME
 returns a referral, as for any other QTYPE. If the QNAME owns a
-CNAME RR, the responder follows the CNAME chain as it would for any
-data RRTYPE, placing the CNAME RRs in the ANSWER section; "the
-QNAME" in the remaining steps then means the name at the end of the
-chain.<a href="#section-3.2-2.1.1" class="pilcrow">¶</a></p>
+CNAME RR, or is redirected by a DNAME RR <span>[<a href="#RFC6672" class="cite xref">RFC6672</a>]</span>, the responder
+follows the chain of redirections as it would for any data RRTYPE,
+placing the DNAME RRs and the CNAME RRs, including any synthesised
+from DNAME RRs, in the ANSWER section. "The QNAME" in the remaining
+steps then means the name at the end of the chain.<a href="#section-3.2-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.2">
             <p id="section-3.2-2.2.1">The responder chooses the bundle by local policy. Absent any
@@ -1454,7 +1478,7 @@ and proofs of nonexistence.<a href="#section-3.2-2.5.1" class="pilcrow">¶</a></
 <a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-bundle-over-udp" class="section-name selfRef">BUNDLE over UDP</a>
         </h3>
 <p id="section-3.3-1">Over UDP, a bundle <span class="bcp14">MUST</span> contain only A and AAAA RRsets owned by the
-QNAME, together with any CNAME and RRSIG RRs. A responder answering
+QNAME, together with any CNAME, DNAME and RRSIG RRs. A responder answering
 over UDP leaves everything else out, without setting TC=1.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
 <p id="section-3.3-2">If the address RRsets do not all fit, the responder <span class="bcp14">MAY</span> leave out
 whole RRsets to make the response fit, and sets TC=1 only if no
@@ -1493,34 +1517,54 @@ Errors.<a href="#section-3.5-2" class="pilcrow">¶</a></p>
         <h3 id="name-recursive-resolvers">
 <a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-recursive-resolvers" class="section-name selfRef">Recursive Resolvers</a>
         </h3>
-<p id="section-3.6-1">A recursive resolver that receives a BUNDLE query and cannot answer it
-from its cache:<a href="#section-3.6-1" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-3.6-2.1">
-            <p id="section-3.6-2.1.1">sends a BUNDLE query to the authoritative servers, if it has
-discovered that they support BUNDLE (<a href="#discovery" class="auto internal xref">Section 3.8</a>), and returns the
-bundle it receives; or otherwise<a href="#section-3.6-2.1.1" class="pilcrow">¶</a></p>
+<p id="section-3.6-1">A recursive resolver handles BUNDLE queries as follows.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3.6-2">
+<li id="section-3.6-2.1">
+            <p id="section-3.6-2.1.1">If it cannot answer a BUNDLE query from its cache, and has
+discovered that the authoritative servers for the QNAME support
+BUNDLE (<a href="#discovery" class="auto internal xref">Section 3.8</a>), it sends them a BUNDLE query and returns the
+bundle it receives.<a href="#section-3.6-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.6-2.2">
-            <p id="section-3.6-2.2.1">builds the bundle itself (<a href="#auth" class="auto internal xref">Section 3.2</a>). Its policy <span class="bcp14">MAY</span> be informed by
-the RRsets it already holds in its cache for the QNAME, or by the
-RRtypes its clients commonly query for at that name, resolving any
-that are missing; absent any such policy, it queries for A and AAAA.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
+          <li id="section-3.6-2.2">
+            <p id="section-3.6-2.2.1">If it cannot answer from its cache and has not discovered support,
+it builds the bundle itself, as described in <a href="#auth" class="auto internal xref">Section 3.2</a>, sending
+queries for any RRsets in the bundle that it does not hold.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
-        </ul>
-<p id="section-3.6-3">A resolver caches the RRsets in a BUNDLE response as if they had been
-received in responses to queries for their own types, subject to
-<span><a href="https://rfc-editor.org/rfc/rfc2181#section-5.4.1" class="relref">Section 5.4.1</a> of [<a href="#RFC2181" class="cite xref">RFC2181</a>]</span>. It <span class="bcp14">MAY</span> also cache the composition of a
-bundle received from an authoritative server, for no longer than the
-smallest TTL in the bundle, and use it to answer later BUNDLE queries
-from cache. A resolver that would send a BUNDLE query to the
-authoritative servers <span class="bcp14">MUST NOT</span> instead answer by assembling a bundle
-from cached RRsets of its own choosing.<a href="#section-3.6-3" class="pilcrow">¶</a></p>
-<p id="section-3.6-4">A resolver <span class="bcp14">MAY</span> remove RRsets from a bundle received from an
-authoritative server, and applies to it any filtering it applies to
-individual responses, such as DNS rebinding protection or response
-policy zones. It <span class="bcp14">MUST NOT</span> add RRsets to such a bundle, other than AAAA
-RRsets synthesised by DNS64.<a href="#section-3.6-4" class="pilcrow">¶</a></p>
+          <li id="section-3.6-2.3">
+            <p id="section-3.6-2.3.1">When building a bundle itself, its policy <span class="bcp14">MAY</span> be informed by the
+RRsets it already holds in its cache for the QNAME, or by the
+RRtypes its clients commonly query for at that name. Absent any such
+policy, the bundle is the A and AAAA RRsets.<a href="#section-3.6-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.6-2.4">
+            <p id="section-3.6-2.4.1">It caches the RRsets in a BUNDLE response from an authoritative
+server as if they had been received in responses to queries for
+their own types, subject to <span><a href="https://rfc-editor.org/rfc/rfc2181#section-5.4.1" class="relref">Section 5.4.1</a> of [<a href="#RFC2181" class="cite xref">RFC2181</a>]</span>.<a href="#section-3.6-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.6-2.5">
+            <p id="section-3.6-2.5.1">It <span class="bcp14">MAY</span> cache the composition of a bundle received from an
+authoritative server, for no longer than the smallest TTL in the
+bundle, and use it to answer later BUNDLE queries from cache.<a href="#section-3.6-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.6-2.6">
+            <p id="section-3.6-2.6.1">If it would send a BUNDLE query to the authoritative servers
+(point 1), it <span class="bcp14">MUST NOT</span> instead answer by assembling a bundle from
+cached RRsets of its own choosing.<a href="#section-3.6-2.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.6-2.7">
+            <p id="section-3.6-2.7.1">It <span class="bcp14">MAY</span> remove RRsets from a bundle received from an authoritative
+server.<a href="#section-3.6-2.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.6-2.8">
+            <p id="section-3.6-2.8.1">It applies to a bundle any filtering it applies to individual
+responses, such as DNS rebinding protection or response policy
+zones.<a href="#section-3.6-2.8.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-3.6-2.9">
+            <p id="section-3.6-2.9.1">It <span class="bcp14">MUST NOT</span> add RRsets to a bundle received from an authoritative
+server, other than AAAA RRsets synthesised by DNS64.<a href="#section-3.6-2.9.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
 </section>
 </div>
 <div id="receiving">
@@ -1776,7 +1820,8 @@ stream transport.<a href="#section-5-3" class="pilcrow">¶</a></p>
 RRTYPEs, and the related RRsets permitted in the ADDITIONAL section
 make them larger still. Over UDP this is limited by <a href="#udp" class="auto internal xref">Section 3.3</a> to
 the size of a combined A and AAAA response, an amplification potential
-that is modest and in practice much smaller than that of QTYPE=ANY.
+that is modest and much smaller than that of an ANY query answered in
+full.
 Larger bundles are only returned over stream transports, which are not
 useful for reflection attacks. Responders <span class="bcp14">MAY</span> also answer any BUNDLE
 query over UDP with TC=1.<a href="#section-6-1" class="pilcrow">¶</a></p>
@@ -1908,6 +1953,10 @@ Service Parameter Keys (SvcParamKeys)" registry <span>[<a href="#RFC9460" class=
         <dd>
 <span class="refAuthor">Arends, R.</span>, <span class="refAuthor">Austein, R.</span>, <span class="refAuthor">Larson, M.</span>, <span class="refAuthor">Massey, D.</span>, and <span class="refAuthor">S. Rose</span>, <span class="refTitle">"Protocol Modifications for the DNS Security Extensions"</span>, <span class="seriesInfo">RFC 4035</span>, <span class="seriesInfo">DOI 10.17487/RFC4035</span>, <time datetime="2005-03" class="refDate">March 2005</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc4035">https://www.rfc-editor.org/rfc/rfc4035</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC6672">[RFC6672]</dt>
+        <dd>
+<span class="refAuthor">Rose, S.</span> and <span class="refAuthor">W. Wijngaards</span>, <span class="refTitle">"DNAME Redirection in the DNS"</span>, <span class="seriesInfo">RFC 6672</span>, <span class="seriesInfo">DOI 10.17487/RFC6672</span>, <time datetime="2012-06" class="refDate">June 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6672">https://www.rfc-editor.org/rfc/rfc6672</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC6891">[RFC6891]</dt>
         <dd>
 <span class="refAuthor">Damas, J.</span>, <span class="refAuthor">Graff, M.</span>, and <span class="refAuthor">P. Vixie</span>, <span class="refTitle">"Extension Mechanisms for DNS (EDNS(0))"</span>, <span class="seriesInfo">STD 75</span>, <span class="seriesInfo">RFC 6891</span>, <span class="seriesInfo">DOI 10.17487/RFC6891</span>, <time datetime="2013-04" class="refDate">April 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6891">https://www.rfc-editor.org/rfc/rfc6891</a>&gt;</span>. </dd>
@@ -1961,6 +2010,10 @@ Service Parameter Keys (SvcParamKeys)" registry <span>[<a href="#RFC9460" class=
 <a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
+<dt id="I-D.jabley-dnsop-no-longer-support-any">[I-D.jabley-dnsop-no-longer-support-any]</dt>
+        <dd>
+<span class="refAuthor">Abley, J.</span> and <span class="refAuthor">B. Haberman</span>, <span class="refTitle">"Continuing to Reduce Support for ANY Queries in the DNS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-jabley-dnsop-no-longer-support-any-00</span>, <time datetime="2026-08-06" class="refDate">6 August 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-no-longer-support-any-00">https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-no-longer-support-any-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC3597">[RFC3597]</dt>
         <dd>
 <span class="refAuthor">Gustafsson, A.</span>, <span class="refTitle">"Handling of Unknown DNS Resource Record (RR) Types"</span>, <span class="seriesInfo">RFC 3597</span>, <span class="seriesInfo">DOI 10.17487/RFC3597</span>, <time datetime="2003-09" class="refDate">September 2003</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc3597">https://www.rfc-editor.org/rfc/rfc3597</a>&gt;</span>. </dd>
@@ -2033,30 +2086,45 @@ need to know about this name?" and leaves the answer to the party with
 the context.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="why-there-are-no-proofs-of-nonexistence">
+<div id="why-not-redefine-any">
 <section id="appendix-A.2">
-        <h3 id="name-why-there-are-no-proofs-of-">
-<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-why-there-are-no-proofs-of-" class="section-name selfRef">Why There Are No Proofs of Nonexistence</a>
+        <h3 id="name-why-not-redefine-any">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-why-not-redefine-any" class="section-name selfRef">Why Not Redefine ANY</a>
         </h3>
-<p id="appendix-A.2-1">A bundle is a selection of useful data, not an answer to a set of
+<p id="appendix-A.2-1">ANY already asks for "everything at this name", and could in principle
+be redefined to mean "what the responder considers useful". But ANY
+is answered inconsistently by deployed software <span>[<a href="#RFC8482" class="cite xref">RFC8482</a>]</span>, is a
+well-known amplification vector, and is being deprecated
+<span>[<a href="#I-D.jabley-dnsop-no-longer-support-any" class="cite xref">I-D.jabley-dnsop-no-longer-support-any</a>]</span>, which advises that new
+protocols not use it. Changing its meaning would leave initiators
+unable to tell which behaviour they were getting. A new QTYPE, with
+discovery and mandatory fallback, avoids that ambiguity.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="why-there-are-no-proofs-of-nonexistence">
+<section id="appendix-A.3">
+        <h3 id="name-why-there-are-no-proofs-of-">
+<a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-why-there-are-no-proofs-of-" class="section-name selfRef">Why There Are No Proofs of Nonexistence</a>
+        </h3>
+<p id="appendix-A.3-1">A bundle is a selection of useful data, not an answer to a set of
 questions. A missing RRtype might not exist, or might simply not have
 been selected; proofs of nonexistence for some types and positive data
 for others would mix two different ideas. A client that needs to know
-whether a particular RRtype exists can ask for it directly.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+whether a particular RRtype exists can ask for it directly.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-resolvers-may-remove-but-not-add">
-<section id="appendix-A.3">
+<section id="appendix-A.4">
         <h3 id="name-why-resolvers-may-remove-bu">
-<a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-why-resolvers-may-remove-bu" class="section-name selfRef">Why Resolvers May Remove but Not Add</a>
+<a href="#appendix-A.4" class="section-number selfRef">A.4. </a><a href="#name-why-resolvers-may-remove-bu" class="section-name selfRef">Why Resolvers May Remove but Not Add</a>
         </h3>
-<p id="appendix-A.3-1">A resolver may know things about its clients' network that the
+<p id="appendix-A.4-1">A resolver may know things about its clients' network that the
 authoritative server does not, and already filters responses for
 reasons such as DNS rebinding protection. Removing RRsets does to the
 client only what the authoritative server could have done. Adding
 RRsets would override a deliberate omission by the authoritative
-server, which defeats the purpose of letting it choose.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
-<p id="appendix-A.3-2">This rule cannot be enforced by DNSSEC: signatures cover individual
+server, which defeats the purpose of letting it choose.<a href="#appendix-A.4-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-2">This rule cannot be enforced by DNSSEC: signatures cover individual
 RRsets, not the composition of a bundle, so a genuine RRset added by a
 resolver would validate. A stub resolver cannot tell whether an
 omission was made by the authoritative server or by its resolver, but
@@ -2064,15 +2132,15 @@ this is no different from the trust a stub already places in its
 resolver for every other response. A stub that is not prepared to
 extend that trust can do its own recursion, or use an encrypted
 transport <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span> <span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span> <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span> to a resolver it
-trusts.<a href="#appendix-A.3-2" class="pilcrow">¶</a></p>
+trusts.<a href="#appendix-A.4-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-udp-carries-only-addresses">
-<section id="appendix-A.4">
+<section id="appendix-A.5">
         <h3 id="name-why-udp-carries-only-addres">
-<a href="#appendix-A.4" class="section-number selfRef">A.4. </a><a href="#name-why-udp-carries-only-addres" class="section-name selfRef">Why UDP Carries Only Addresses</a>
+<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-why-udp-carries-only-addres" class="section-name selfRef">Why UDP Carries Only Addresses</a>
         </h3>
-<p id="appendix-A.4-1">Limiting UDP responses to address RRsets keeps their size close to
+<p id="appendix-A.5-1">Limiting UDP responses to address RRsets keeps their size close to
 that of a combined A and AAAA response, which is the deployed behaviour
 described in <a href="#deployment" class="auto internal xref">Appendix C</a> and has modest amplification potential.
 Larger bundles go over stream transports, consistent with the general
@@ -2080,38 +2148,38 @@ move of large DNS responses away from UDP. An initiator that wants
 only addresses uses UDP and gets a complete, useful answer; one that
 wants the full selection uses a stream transport from the start.
 Setting TC=1 whenever a bundle held more than addresses would only add
-a round trip for initiators that cannot use the extra data anyway.<a href="#appendix-A.4-1" class="pilcrow">¶</a></p>
+a round trip for initiators that cannot use the extra data anyway.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-discovery-needs-no-authentication">
-<section id="appendix-A.5">
+<section id="appendix-A.6">
         <h3 id="name-why-discovery-needs-no-auth">
-<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-why-discovery-needs-no-auth" class="section-name selfRef">Why Discovery Needs No Authentication</a>
+<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-why-discovery-needs-no-auth" class="section-name selfRef">Why Discovery Needs No Authentication</a>
         </h3>
-<p id="appendix-A.5-1">BUNDLE is meant to work over transports without TLS, so discovery
+<p id="appendix-A.6-1">BUNDLE is meant to work over transports without TLS, so discovery
 cannot rely on an authenticated channel. Instead, safety comes from the
 fallback rule in <a href="#receiving" class="auto internal xref">Section 3.7</a>: an initiator that sends BUNDLE to a
 responder without support gets an error or an empty answer, falls back
 to separate queries, and loses one round trip. A false advertisement,
 or a poisoned probe, costs no more than that. The price is extra
-queries for names that have no data at all.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
-<p id="appendix-A.5-2">Discovery through _dns SVCB RRs reuses an existing mechanism. For
+queries for names that have no data at all.<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.6-2">Discovery through _dns SVCB RRs reuses an existing mechanism. For
 authoritative servers, the SVCB RRset can be signed and cached, and a
 resolver that already looks it up to discover encrypted transports
-pays nothing extra.<a href="#appendix-A.5-2" class="pilcrow">¶</a></p>
+pays nothing extra.<a href="#appendix-A.6-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-recursive-resolvers-may-guess">
-<section id="appendix-A.6">
+<section id="appendix-A.7">
         <h3 id="name-why-recursive-resolvers-may">
-<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-why-recursive-resolvers-may" class="section-name selfRef">Why Recursive Resolvers May Guess</a>
+<a href="#appendix-A.7" class="section-number selfRef">A.7. </a><a href="#name-why-recursive-resolvers-may" class="section-name selfRef">Why Recursive Resolvers May Guess</a>
         </h3>
-<p id="appendix-A.6-1">A recursive resolver that builds a bundle itself has no view of the
+<p id="appendix-A.7-1">A recursive resolver that builds a bundle itself has no view of the
 authoritative server's policy, but often has a good view of what its
 clients want: the RRtypes they commonly query for at a name, and the
 RRsets it already holds in its cache. Using that to choose a bundle
 gives clients a useful answer without waiting for authoritative
-servers to deploy BUNDLE.<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
+servers to deploy BUNDLE.<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2202,7 +2270,8 @@ F. What existing RRTYPE or RRTYPEs come closest to filling that
    Separate queries for A, AAAA, HTTPS, MX and so on require the
    client to choose what to ask for. RFC 10029 allows several to be
    requested in one query, but the client still chooses. ANY may be
-   answered with an arbitrary subset (RFC 8482).
+   answered with an arbitrary subset (RFC 8482), and support for it
+   is being reduced (draft-jabley-dnsop-no-longer-support-any).
 
 G. What mnemonic is requested for the new RRTYPE (optional)?
 
