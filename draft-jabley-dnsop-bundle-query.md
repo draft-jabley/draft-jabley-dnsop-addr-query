@@ -88,11 +88,14 @@ specific set of RRsets should use that mechanism, or separate queries.
 BUNDLE is for the case where the client is content to let the
 responder decide.
 
-BUNDLE also differs from QTYPE=ANY. A responder to an ANY query may
+BUNDLE is not a revival of QTYPE=ANY. A responder to an ANY query may
 return any subset of the RRsets at the name, including a single
-arbitrary one {{?RFC8482}}, and clients cannot rely on the response
-for anything. A response to a BUNDLE query is the responder's
-deliberate selection of what is useful.
+arbitrary one {{?RFC8482}}, so clients cannot rely on the response for
+anything, and support for ANY is being reduced further
+{{?I-D.jabley-dnsop-no-longer-support-any}}. BUNDLE does not use ANY
+queries. A response to a BUNDLE query is the responder's deliberate
+selection of what is useful, and its size over UDP is bounded
+({{udp}}).
 
 An early, narrower form of this mechanism, returning A and AAAA RRsets
 only, has been deployed on Cloudflare's authoritative DNS servers since
@@ -105,19 +108,26 @@ around 2016; see {{deployment}}.
 This document assumes familiarity with DNS terminology as described in
 {{!RFC9499}}.
 
-"Initiator" refers to the side that sends a query. "Responder" refers
-to an authoritative server, recursive resolver or other DNS component
-that receives queries and generates responses. A recursive resolver is
-both a responder (to its clients) and an initiator (towards
-authoritative servers).
+The following terms are used in this document.
 
-"Bundle" means the set of RRsets that a responder selects as most
-useful in response to a BUNDLE query for a particular (QNAME, QCLASS).
-A bundle has two parts: RRsets owned by the QNAME, which are returned
-in the ANSWER section, and related RRsets owned by other names, which
-are returned in the ADDITIONAL section.
+Initiator:
+: A DNS component that sends a query, such as a stub resolver, or a
+  recursive resolver sending queries to authoritative servers.
 
-"Address RRTYPE" means A or AAAA.
+Responder:
+: A DNS component that receives queries and generates responses, such
+  as an authoritative server, or a recursive resolver answering its
+  clients. A recursive resolver is both a responder and an initiator.
+
+Bundle:
+: The set of RRsets that a responder selects as most useful in
+  response to a BUNDLE query for a particular (QNAME, QCLASS). A bundle
+  has two parts: RRsets owned by the QNAME, which are returned in the
+  ANSWER section, and related RRsets owned by other names, which are
+  returned in the ADDITIONAL section.
+
+Address RRTYPE:
+: A or AAAA.
 
 Stream transport:
 : DNS over TCP {{!RFC7766}}, DNS over TLS {{?RFC7858}}, DNS over HTTPS
@@ -148,10 +158,11 @@ data or a recursive resolver building a bundle itself
 
 1. An authoritative server that is not authoritative for the QNAME
    returns a referral, as for any other QTYPE. If the QNAME owns a
-   CNAME RR, the responder follows the CNAME chain as it would for any
-   data RRTYPE, placing the CNAME RRs in the ANSWER section; "the
-   QNAME" in the remaining steps then means the name at the end of the
-   chain.
+   CNAME RR, or is redirected by a DNAME RR {{!RFC6672}}, the responder
+   follows the chain of redirections as it would for any data RRTYPE,
+   placing the DNAME RRs and the CNAME RRs, including any synthesised
+   from DNAME RRs, in the ANSWER section. "The QNAME" in the remaining
+   steps then means the name at the end of the chain.
 
 2. The responder chooses the bundle by local policy. Absent any
    policy, the bundle is every A and AAAA RRset at the QNAME. The
@@ -187,7 +198,7 @@ data or a recursive resolver building a bundle itself
 ## BUNDLE over UDP {#udp}
 
 Over UDP, a bundle MUST contain only A and AAAA RRsets owned by the
-QNAME, together with any CNAME and RRSIG RRs. A responder answering
+QNAME, together with any CNAME, DNAME and RRSIG RRs. A responder answering
 over UDP leaves everything else out, without setting TC=1.
 
 If the address RRsets do not all fit, the responder MAY leave out
@@ -216,32 +227,43 @@ Errors.
 
 ## Recursive Resolvers {#recursive}
 
-A recursive resolver that receives a BUNDLE query and cannot answer it
-from its cache:
+A recursive resolver handles BUNDLE queries as follows.
 
-- sends a BUNDLE query to the authoritative servers, if it has
-  discovered that they support BUNDLE ({{discovery}}), and returns the
-  bundle it receives; or otherwise
+1. If it cannot answer a BUNDLE query from its cache, and has
+   discovered that the authoritative servers for the QNAME support
+   BUNDLE ({{discovery}}), it sends them a BUNDLE query and returns the
+   bundle it receives.
 
-- builds the bundle itself ({{auth}}). Its policy MAY be informed by
-  the RRsets it already holds in its cache for the QNAME, or by the
-  RRtypes its clients commonly query for at that name, resolving any
-  that are missing; absent any such policy, it queries for A and AAAA.
+2. If it cannot answer from its cache and has not discovered support,
+   it builds the bundle itself, as described in {{auth}}, sending
+   queries for any RRsets in the bundle that it does not hold.
 
-A resolver caches the RRsets in a BUNDLE response as if they had been
-received in responses to queries for their own types, subject to
-{{Section 5.4.1 of !RFC2181}}. It MAY also cache the composition of a
-bundle received from an authoritative server, for no longer than the
-smallest TTL in the bundle, and use it to answer later BUNDLE queries
-from cache. A resolver that would send a BUNDLE query to the
-authoritative servers MUST NOT instead answer by assembling a bundle
-from cached RRsets of its own choosing.
+3. When building a bundle itself, its policy MAY be informed by the
+   RRsets it already holds in its cache for the QNAME, or by the
+   RRtypes its clients commonly query for at that name. Absent any such
+   policy, the bundle is the A and AAAA RRsets.
 
-A resolver MAY remove RRsets from a bundle received from an
-authoritative server, and applies to it any filtering it applies to
-individual responses, such as DNS rebinding protection or response
-policy zones. It MUST NOT add RRsets to such a bundle, other than AAAA
-RRsets synthesised by DNS64.
+4. It caches the RRsets in a BUNDLE response from an authoritative
+   server as if they had been received in responses to queries for
+   their own types, subject to {{Section 5.4.1 of !RFC2181}}.
+
+5. It MAY cache the composition of a bundle received from an
+   authoritative server, for no longer than the smallest TTL in the
+   bundle, and use it to answer later BUNDLE queries from cache.
+
+6. If it would send a BUNDLE query to the authoritative servers
+   (point 1), it MUST NOT instead answer by assembling a bundle from
+   cached RRsets of its own choosing.
+
+7. It MAY remove RRsets from a bundle received from an authoritative
+   server.
+
+8. It applies to a bundle any filtering it applies to individual
+   responses, such as DNS rebinding protection or response policy
+   zones.
+
+9. It MUST NOT add RRsets to a bundle received from an authoritative
+   server, other than AAAA RRsets synthesised by DNS64.
 
 ## Receiving BUNDLE Responses {#receiving}
 
@@ -441,7 +463,8 @@ BUNDLE responses are larger than responses to queries for single
 RRTYPEs, and the related RRsets permitted in the ADDITIONAL section
 make them larger still. Over UDP this is limited by {{udp}} to
 the size of a combined A and AAAA response, an amplification potential
-that is modest and in practice much smaller than that of QTYPE=ANY.
+that is modest and much smaller than that of an ANY query answered in
+full.
 Larger bundles are only returned over stream transports, which are not
 useful for reflection attacks. Responders MAY also answer any BUNDLE
 query over UDP with TC=1.
@@ -523,6 +546,17 @@ knows better: that a name is a web service, a mail domain, or reachable
 over only one address family. BUNDLE lets the client ask "what do I
 need to know about this name?" and leaves the answer to the party with
 the context.
+
+## Why Not Redefine ANY
+
+ANY already asks for "everything at this name", and could in principle
+be redefined to mean "what the responder considers useful". But ANY
+is answered inconsistently by deployed software {{RFC8482}}, is a
+well-known amplification vector, and is being deprecated
+{{I-D.jabley-dnsop-no-longer-support-any}}, which advises that new
+protocols not use it. Changing its meaning would leave initiators
+unable to tell which behaviour they were getting. A new QTYPE, with
+discovery and mandatory fallback, avoids that ambiguity.
 
 ## Why There Are No Proofs of Nonexistence
 
@@ -667,7 +701,8 @@ F. What existing RRTYPE or RRTYPEs come closest to filling that
    Separate queries for A, AAAA, HTTPS, MX and so on require the
    client to choose what to ask for. RFC 10029 allows several to be
    requested in one query, but the client still chooses. ANY may be
-   answered with an arbitrary subset (RFC 8482).
+   answered with an arbitrary subset (RFC 8482), and support for it
+   is being reduced (draft-jabley-dnsop-no-longer-support-any).
 
 G. What mnemonic is requested for the new RRTYPE (optional)?
 
