@@ -27,355 +27,476 @@ author:
  -
     fullname: Joe Abley
     organization: Cloudflare
-    city: Amsterdam
-    country: NL
-    phone: +31 6 45 56 36 34
     email: jabley@cloudflare.com
+
+normative:
+
+informative:
 
 --- abstract
 
-In the DNS, a single domain name can be associated with multiple
-addresses.  Each address belongs to a single address family, such
-as IPv4 or IPv6.  In the case where a name maps to addresses from
-different address families, retrieving all addresses requires
-multiple separate queries, one per address family, since the addresses
-for each address family are published separately in the DNS in
-different resource record sets, each with their own type. This
-requires a client that wants to obtain all addresses to make multiple
-queries.
+A DNS client that wants every address associated with a domain name
+currently has to send one query per address family, and has to decide
+for itself which address families to ask about.
 
-This document describes the implementation and deployment a new,
-meta query type that allows the initiator of a query to send a
-single query and the responder to reply with the set of all IPv4
-and IPv6 addresses that exist at the query name.
+This document specifies ADDR, a pseudo query type. A query with
+QTYPE=ADDR asks the responder to return the set of address RRsets
+that it considers appropriate for the query name, in a single
+response. The selection of which addresses to return is made by the
+responder, which may have context about the name that the client
+lacks, rather than being enumerated by the client.
+
+Because existing DNS software does not handle unknown query types in
+this range in a consistent or safe way, ADDR is only used between
+DNS components that are known to support it.
 
 --- middle
 
-# Introduction {#motivation}
+# Introduction {#intro}
 
-The DNS protocol {{!RFC1034}} {{!RFC1035}} supports the publication
-of addresses from a variety of different address families. Addresses
-are published in RRSETs which have family-specific RRTYPEs. Multiple
-such RRSETs can be published with the same owner name. For example,
-the single owner name EXAMPLE.COM is associated with both an IPv4
-and an IPv6 address (see {{examples}}).
+The DNS {{!RFC1034}} {{!RFC1035}} publishes addresses of different
+families in RRsets of different types: A for IPv4 and AAAA for IPv6
+{{!RFC3596}}. A client that wants all the addresses for a name sends a
+separate query for each type, and software that connects to the
+resulting addresses, e.g. as described in {{?RFC8305}}, typically
+sends both queries in parallel.
 
-This specification only addresses the case where the two address
-families of interest are IPv4 and IPv6. It is common at the time
-of writing for names to have mappings to addresses of both families,
-and for software to use them interchangeably, e.g. as specified in
-{{?RFC6555}}.
+The DNS Multiple QTYPEs mechanism {{!RFC10029}} allows a client to ask
+for several RRsets in a single query, by listing additional QTYPEs in
+an EDNS(0) option. That mechanism leaves the choice of what to ask for
+entirely with the client.
 
-Software that wishes to obtain the full set of IPv4 and IPv6 addresses
-associated with the same name must currently make two DNS queries,
-one with each QTYPE.
+There are situations in which the responder is better placed than the
+client to know which addresses are appropriate for a name. An
+authoritative server that synthesises addresses on the fly, for
+example to direct clients to a nearby point of presence, may know that
+a particular name is only reachable over one address family, or that
+the set of address families appropriate for a name has changed since
+the client last asked. A client that enumerates A and AAAA cannot ask
+"what are the addresses for this name?"; it can only ask for specific
+RRsets.
 
-This document specifies a mechanism by which a full set of IPv4 and
-IPv6 addresses associated with a particular name can be obtained
-in a single query using a new meta QTYPE.
+This document specifies a pseudo query type, ADDR, that asks exactly
+that question. The responder decides which address RRsets constitute
+an answer, and returns them together.
 
-# Terminology used in this document
+ADDR is not a replacement for {{RFC10029}}. A client that wants a
+specific set of RRsets, including non-address RRsets such as HTTPS
+{{?RFC9460}}, should use that mechanism. ADDR is for the narrower case
+where the client wants the addresses for a name and is content to let
+the responder decide what that means.
+
+An earlier form of this mechanism has been deployed on Cloudflare's
+authoritative DNS servers since around 2016; see {{deployment}}.
+
+# Conventions and Definitions
 
 {::boilerplate bcp14-tagged}
 
-"Initiator" refers to the side that sends a query.  "Responder"
-refers to an authoritative-only server, recursive resolver or other
-DNS component that receives queries and generates responses.  Other
-DNS-specific terminology is used according to the definitions to
-be found in {{!RFC8499}}.
+"Initiator" refers to the side that sends a query. "Responder" refers
+to an authoritative server, recursive resolver or other DNS component
+that receives queries and generates responses. A recursive resolver is
+both a responder (to its clients) and an initiator (towards
+authoritative servers).
+
+"Address RRTYPE" means A or AAAA. A future specification that updates
+this document might add others.
+
+"Address set" means the set of address RRsets that a responder
+returns in an ADDR response for a particular (QNAME, QCLASS).
+
+Other DNS terminology is used as defined in {{!RFC9499}}.
 
 # The ADDR Query Type {#specification}
 
-This document defines the ADDR RRTYPE and specifies the manner in which
-it is used. ADDR is a QTYPE {{!RFC6895}} and is available for use
-with any CLASS.
+ADDR is a QTYPE in the range reserved for QTYPEs and Meta-TYPEs by
+{{Section 3.1 of !RFC6895}}. ADDR is defined only for CLASS IN; a
+responder that receives an ADDR query for any other class responds as
+it would for an unsupported QTYPE (see {{legacy}}).
 
 ## Sending ADDR Queries
 
-The Initiator of a query with QTYPE=ADDR does so in order to obtain
-a complete set of IPv4 and IPv6 addresses associated with the (QNAME,
-QCLASS). Apart from the specified QTYPE, queries are constructed and
-sent identically to queries with QTYPE=A or QTYPE=AAAA.
+An initiator sends an ADDR query in order to obtain the address set
+for a (QNAME, QCLASS). Apart from the QTYPE, the query is constructed
+exactly as a query with QTYPE=A or QTYPE=AAAA would be.
 
-## Constructing and Sending ADDR Responses
+An initiator MUST NOT send a query with QTYPE=ADDR to a responder
+unless it has reason to believe that the responder supports ADDR (see
+{{discovery}}). {{legacy}} explains why.
 
-Responses are constructed as follows:
+## Constructing ADDR Responses at Authoritative Servers {#auth}
 
-1. QTYPE=ADDR;
-1. The ANSWER, AUTHORITY and ADDITIONAL sections contain the union
-of the RRSETS that the responder would include in separate responses
-generated for QTYPE=A and QTYPE=AAAA;
-1. In all other respects responses MUST otherwise be constructed normally,
-including the use and interpretation of the DNS message header section
-flags and EDNS(0) OPT meta-RR header.
+An authoritative server constructs a response to an ADDR query as
+follows.
 
-A responder that is not authoritative for the zone containing the
-QNAME (e.g.  a responder acting as a recursive resolver) that is
-not able to construct a response exclusively from cached records
-MUST send upstream queries in order for its response to be complete,
-just as it would when responding to queries with QTYPE=A or QTYPE=AAAA
-that could not be satisfied from the cache.
+1. The server determines the address set for the QNAME. The address
+   set consists of zero or more RRsets of address RRTYPEs that exist
+   at the QNAME (or that the server would synthesise for the QNAME in
+   response to a query for that RRTYPE). How the server chooses the
+   address set is a matter of local policy. Absent any such policy,
+   the address set is every address RRset that exists at the QNAME.
 
-Where an owner name has either associated A or AAAA RRSETS but not
-both and a query has requested a secure response with DO=1, the
-response MUST include the proof of the non-existence of the missing
-RRSET, e.g. by including a signed NSEC RR in the AUTHORITY section
-of the response that confirms the absence of the missing RRTYPE at
-the QNAME. This follows from (2) above.
+2. For each address RRTYPE in the address set, the server constructs
+   the response it would send to a query for that RRTYPE, and includes
+   the union of the ANSWER, AUTHORITY and ADDITIONAL sections of those
+   responses in the corresponding sections of the ADDR response. The
+   server MUST include each RR only once in each section.
 
-## Receiving and Interpreting ADDR Responses
+3. For each address RRTYPE that the server leaves out of the address
+   set because no RRset of that type exists at the QNAME, the server
+   MUST include whatever it would include in a negative response to a
+   query for that RRTYPE, including any DNSSEC proof of nonexistence
+   when DO=1 {{!RFC4035}}.
 
-There are no special requirements for receiving and interpreting
-responses to queries with QTYPE=ADDR.
+4. The RCODE, the AA flag and the other header flags are those that
+   would be common to every component response. If the component
+   responses would not share an RCODE and header flags, for example
+   because the QNAME is at a zone cut, the server MUST NOT combine
+   them, and responds with SERVFAIL. (Open issue: whether a more
+   helpful outcome is possible here.)
 
-## Discovering Support for ADDR Queries in Responders
+5. In all other respects the response is constructed normally,
+   including the Question section, which contains QTYPE=ADDR, and the
+   EDNS(0) OPT pseudo-RR {{!RFC6891}}.
 
-Initiators SHOULD support local configuration that allows support
-for particular responders to be specified based on knowledge of their
-capabilities, for example where the initiator and responder are part
-of a larger system and maintained by a common operator.
+If the QNAME owns a CNAME RR, the CNAME is processed once, as it would
+be for a query for any single address RRTYPE, and the address set is
+determined at the target.
 
-Initiators MAY also implement a discovery mechanism that allows
-support in responders about which there is no local policy to be
-inferred.  The following mechanism is provided as an illustration
-of a possible mechanism that could be used. Implementors MAY use
-different mechanisms.
+If the combined response does not fit within the transport's size
+limit, the server sets TC=1 in the usual way. The server MUST NOT
+return a partial address set in a response that does not have TC=1.
 
-1. An initiator maintains a cache of capabilities for DNS responders.
-At startup this cache is empty.
-1. An initiator of a query for QTYPE=A or QTYPE=AAAA to a responder
-that is known from the cache to be capable uses QTYPE=ADDR to send
-the upstream query.
-1. If the capabilities of the responder are not known from the
-cache, the initiator sends both QTYPE=A and QTYPE=AAAA and, in
-parallel, QTYPE=ADDR. If all three queries generate responses and
-the responses are compatible, the initiator adds the responder
-address and a timestamp to the cache.
-1. A responder included in the cache with a timestamp that is too
-old to be considered current will no longer be considered current,
-and the discovery mechanism should be repeated. The threshold
-beyond which an entry should no longer be considered current is
-a matter of local policy, and may be refined over time following
-observation of caches in real-world operation.
+An address RRTYPE that exists at the QNAME but that the server chooses
+not to include for policy reasons is simply absent from the response.
+No proof of nonexistence is included for it, since none could be
+generated.
 
-Nameservers (responders) are often provisioned in a distributed
-manner, e.g.  using anycast {{?RFC4786}} where multiple, autonomous
-origin servers handle queries equivalently using the same nameserver
-address. Where such nameservers are configured to support queries
-with QTYPE=ADDR, it should be ensured that all origin servers
-associated with the same nameserver address provide consistent
-support.
+## Handling ADDR Queries at Recursive Resolvers {#recursive}
 
-## Examples {#examples}
+A recursive resolver that supports ADDR and receives an ADDR query
+for a name that is not in its cache behaves as follows.
 
-The following three examples illustrate queries with the same QNAME
-with QTYPEs A, AAAA and ADDR. Each example is provided in the form
-of output from the common DNS troubleshooting tool "dig" as packaged
-with the DNS nameserver BIND9. Some lines have been truncated to
-improve readability. The example with QTYPE=ADDR is contrived since
-at the time of writing the nameservers concerned do not support
-this specification.
+- If the resolver knows that the authoritative servers for the zone
+  concerned support ADDR, it sends an ADDR query to them and relays
+  the address set it receives.
 
-### Query and Response for (EXAMPLE.COM, IN, A)
+- Otherwise, the resolver sends queries for each address RRTYPE and
+  constructs the response itself as described in {{auth}}, with an
+  address set consisting of every address RRset that exists. In this
+  case the address set reflects no policy at the authoritative
+  server.
+
+A resolver MUST NOT forward an ADDR query to an authoritative server
+that it does not know to support ADDR.
+
+The address RRsets in an ADDR response are ordinary A and AAAA
+RRsets, and a resolver caches them as such. A resolver MAY also cache
+the composition of the address set, keyed on (QNAME, QCLASS, ADDR),
+for no longer than the smallest TTL of the RRs in the response, and
+use that cached composition together with cached RRsets to answer
+subsequent ADDR queries. A resolver MUST NOT answer an ADDR query by
+combining cached A and AAAA RRsets that were not obtained together in
+an ADDR response if it would have sent an ADDR query to the
+authoritative servers, since doing so would discard the authoritative
+server's selection.
+
+(Open issue: whether resolvers should be permitted to apply their own
+policy to the address set, e.g. on a network without IPv4
+connectivity.)
+
+## Receiving ADDR Responses
+
+An initiator that receives a NOERROR response to an ADDR query treats
+the address RRsets in the ANSWER section as the complete set of
+addresses for the QNAME, and SHOULD NOT send separate queries for
+address RRTYPEs that are absent.
+
+The absence of an address RRTYPE from an ADDR response does not by
+itself mean that no RRset of that type exists; it means that the
+responder did not consider it part of the answer. A validating
+initiator can distinguish the two cases using the proofs of
+nonexistence described in {{auth}}.
+
+An initiator that receives SERVFAIL, NOTIMP, FORMERR or REFUSED in
+response to an ADDR query SHOULD fall back to separate queries for
+each address RRTYPE, and SHOULD record that the responder does not
+support ADDR.
+
+## Discovering Support for ADDR {#discovery}
+
+This document does not specify a signalling mechanism for ADDR
+support. Initiators learn which responders support ADDR through local
+configuration, for example where the initiator and the responder are
+operated by the same organisation, or where a recursive resolver
+operator has an arrangement with an authoritative DNS provider.
+
+(Open issue: whether an in-band discovery mechanism is needed, and if
+so whether it should reuse the MQTYPE-Response option of
+{{RFC10029}} rather than define a new one.)
+
+Authoritative servers are often deployed using anycast {{?RFC4786}},
+with many independent instances answering on the same address. All
+instances that answer on a given address MUST support ADDR
+consistently before that address is configured as supporting ADDR
+anywhere.
+
+# Behaviour of Existing Software {#legacy}
+
+{{?RFC3597}} requires DNS software to handle RRs of unknown type
+transparently, but explicitly excludes types in the range reserved
+for QTYPEs and Meta-TYPEs. {{RFC6895}} does not specify how a
+responder should treat a query with an unknown QTYPE in that range.
+{{RFC1035}} defines the NOTIMP RCODE as indicating that "the name
+server does not support the requested kind of query", but no
+specification requires its use for unknown QTYPEs.
+
+As a result, existing software behaves inconsistently. In tests made
+in December 2026, queries for an unassigned QTYPE in the QTYPE and
+Meta-TYPE range, sent through three large public recursive resolvers
+for a name whose authoritative servers had no special handling for
+it, produced NOERROR with an empty ANSWER section from two of the
+resolvers and SERVFAIL from the third. Authoritative servers operated
+by one large DNS provider returned FORMERR for the same QTYPE.
+
+A NOERROR response with an empty ANSWER section is the worst of these
+outcomes for ADDR, since an initiator could read it as an assertion
+that the name has no addresses. This is why {{specification}} forbids
+sending ADDR queries to responders that are not known to support
+them.
+
+Separately, when an authoritative server that supports ADDR answers a
+recursive resolver that does not, the resolver sees A and AAAA RRs in
+the ANSWER section of a response to a query of a different type. The
+same tests found that all three resolvers treated such responses as
+an error and returned SERVFAIL to their clients.
+
+It would help if DNS software responded with NOTIMP to a query whose
+QTYPE is in the QTYPE and Meta-TYPE range and is not supported. That
+would allow mechanisms like ADDR to be deployed more
+safely in future, but does nothing for software already deployed.
+
+# Examples {#examples}
+
+The examples below show the output of the ISC "dig" utility, edited
+for brevity. Signatures and other long values are elided as "[...]".
+
+## Address Set with Both Families
 
 ~~~
-  ; <<>> DiG 9.10.6 <<>> @A.IANA-SERVERS.NET EXAMPLE.COM A
-    +multiline +dnssec +norec
-  ; (1 server found)
-  ;; global options: +cmd
-  ;; Got answer:
-  ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4055
-  ;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4055
+;; flags: qr aa; QUERY: 1, ANSWER: 4, AUTHORITY: 0, ADDITIONAL: 1
 
-  ;; OPT PSEUDOSECTION:
-  ; EDNS: version: 0, flags: do; udp: 4096
-  ;; QUESTION SECTION:
-  ;EXAMPLE.COM.		IN A
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags: do; udp: 1232
 
-  ;; ANSWER SECTION:
-  EXAMPLE.COM.    86400   IN A 93.184.216.34
-  EXAMPLE.COM.    86400   IN RRSIG A 13 2 86400 (
-                       20231028144229 20231008002139 37939 example.com.
-                       BfSk6wqpibs9a4AUa8gXHFzhBGiO9f0QuFLVaMYkPu0P
-                       gKrDUl94VEfWlJ5pOMalgL1RzFwngd51b3FFiLUp3g== )
+;; QUESTION SECTION:
+;www.example.com.        IN  ADDR
+
+;; ANSWER SECTION:
+www.example.com.  300  IN  A      192.0.2.1
+www.example.com.  300  IN  RRSIG  A 14 3 300 [...]
+www.example.com.  300  IN  AAAA   2001:db8::1
+www.example.com.  300  IN  RRSIG  AAAA 14 3 300 [...]
 ~~~
 
-### Query and Response for (EXAMPLE.COM, IN, AAAA)
+## No AAAA RRset Exists
+
+The proof that no AAAA RRset exists is included in the AUTHORITY
+section, as it would be in a response to a query for AAAA.
 
 ~~~
-  ; <<>> DiG 9.10.6 <<>> @A.IANA-SERVERS.NET EXAMPLE.COM AAAA
-    +multiline +dnssec +norec
-  ; (1 server found)
-  ;; global options: +cmd
-  ;; Got answer:
-  ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 15495
-  ;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4056
+;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 4, ADDITIONAL: 1
 
-  ;; OPT PSEUDOSECTION:
-  ; EDNS: version: 0, flags: do; udp: 4096
-  ;; QUESTION SECTION:
-  ;EXAMPLE.COM.		IN AAAA
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags: do; udp: 1232
 
-  ;; ANSWER SECTION:
-  EXAMPLE.COM.    86400   IN AAAA 2606:2800:220:1:248:1893:25c8:1946
-  EXAMPLE.COM.    86400   IN RRSIG AAAA 13 2 86400 (
-                       20231027223840 20231007082139 37939 example.com.
-                       IbunZHqZyc6umaDr0zsam9+hR/wSGm6BqHARrdCi58hf
-                       Bi0tbzRFV+mOsdlUl8nyNqvfDg6tn/NIBgsUjg6vZg== )
+;; QUESTION SECTION:
+;v4only.example.com.     IN  ADDR
+
+;; ANSWER SECTION:
+v4only.example.com.  300  IN  A      192.0.2.2
+v4only.example.com.  300  IN  RRSIG  A 14 3 300 [...]
+
+;; AUTHORITY SECTION:
+example.com.         300  IN  SOA    ns1.example.com. [...]
+example.com.         300  IN  RRSIG  SOA 14 2 300 [...]
+v4only.example.com.  300  IN  NSEC   [...] A RRSIG NSEC
+v4only.example.com.  300  IN  RRSIG  NSEC 14 3 300 [...]
 ~~~
 
-### Query and Response for (EXAMPLE.COM, IN, ADDR)
+## AAAA Omitted by Policy
+
+The authoritative server has an AAAA RRset for this name but has
+chosen not to return it. No proof of nonexistence is included.
 
 ~~~
-  ; <<>> DiG 9.10.6 <<>> @A.IANA-SERVERS.NET EXAMPLE.COM ADDR
-    +multiline +dnssec +norec
-  ; (1 server found)
-  ;; global options: +cmd
-  ;; Got answer:
-  ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 28915
-  ;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4057
+;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
 
-  ;; OPT PSEUDOSECTION:
-  ; EDNS: version: 0, flags: do; udp: 4096
-  ;; QUESTION SECTION:
-  ;EXAMPLE.COM.		IN ADDR
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags: do; udp: 1232
 
-  ;; ANSWER SECTION:
-  EXAMPLE.COM.    86400   IN A 93.184.216.34
-  EXAMPLE.COM.    86400   IN RRSIG A 13 2 86400 (
-                       20231028144229 20231008002139 37939 example.com.
-                       BfSk6wqpibs9a4AUa8gXHFzhBGiO9f0QuFLVaMYkPu0P
-                       gKrDUl94VEfWlJ5pOMalgL1RzFwngd51b3FFiLUp3g== )
-  EXAMPLE.COM.    86400   IN AAAA 2606:2800:220:1:248:1893:25c8:1946
-  EXAMPLE.COM.    86400   IN RRSIG AAAA 13 2 86400 (
-                       20231027223840 20231007082139 37939 example.com.
-                       IbunZHqZyc6umaDr0zsam9+hR/wSGm6BqHARrdCi58hf
-                       Bi0tbzRFV+mOsdlUl8nyNqvfDg6tn/NIBgsUjg6vZg== )
+;; QUESTION SECTION:
+;www.example.com.        IN  ADDR
+
+;; ANSWER SECTION:
+www.example.com.  300  IN  A      192.0.2.1
+www.example.com.  300  IN  RRSIG  A 14 3 300 [...]
 ~~~
+
+# Operational Considerations
+
+An operator that enables ADDR on an authoritative server whose
+clients are mostly recursive resolvers without ADDR support gains
+nothing, since those resolvers will not send ADDR queries. ADDR is
+most useful where the initiator and the responder are operated
+together or by arrangement.
+
+A responder that applies policy to the address set should bear in
+mind that clients sending A and AAAA queries separately will still
+see every address RRset. ADDR does not provide a way to hide
+addresses.
 
 # Security Considerations
 
-This specification describes a new meta QTYPE which causes DNS
-responses to be generated that are larger than if QTYPE=A or
-QTYPE=AAAA were used. This provides some amplification potential,
-although it is modest and in a practical sense much less severe
-than with QTYPE=ANY.
+ADDR responses are larger than responses to A or AAAA queries, since
+they combine two responses. This provides some amplification
+potential. The effect is modest compared with QTYPE=ANY, since only
+address RRsets contribute, and those are small and few. Operators
+concerned about amplification can decline to implement ADDR, or
+answer ADDR queries over UDP with TC=1.
 
-In the case of QTYPE=ANY the amplification potential was very large
-without needing to contrive particular owner names in the DNS, e.g.
-due to the common practice of stacking many RRSETS with significant
-RDATA at the zone apex. Some operators choose to address these risks
-by providing minimal responses to queries with QTYPE=ANY, as described
-in {{?RFC8482}}.
+With DNSSEC, an ADDR response carries a signature for each address
+RRset as well as any proofs of nonexistence, so the size advantage
+over QTYPE=ANY is smaller for signed zones, and smaller again for
+signature algorithms that produce large signatures. Responses that
+exceed the UDP size limit will be truncated and retried over a stream
+transport.
 
-In the case of QTYPE=ANY, only RRSETS of type A and AAAA are able
-to contribute to the amplification. The size of the corresponding
-RDATA for these RRs is fixed and relatively small. While it is not
-unusual for multiple RRs of type A and AAAA to be associated with
-a single owner name, in practice the total size of such RRSETS
-is dramatically smaller than the zone apex example alluded to above.
+A recursive resolver that supports ADDR but sends separate queries
+upstream (see {{recursive}}) does more upstream work per client query
+than it would for A or AAAA. This is comparable to the work a client
+causes by sending A and AAAA queries itself.
 
-A nameserver operator that is concerned about the amplification
-potential of this specification can simply choose not to implement it.
+The selection of the address set by an authoritative server is not
+protected by DNSSEC: a validating initiator can verify each RRset
+that is present, but cannot tell whether an RRset was omitted by the
+authoritative server or removed on the way. An attacker on the path
+could remove an address RRset to steer a client towards a particular
+address family. An attacker in that position can already block
+queries for one address type, so this does not introduce a new
+capability, but initiators that need assurance can fall back to
+separate queries.
 
 # IANA Considerations
 
-The IANA has allocated the code point TBA1 for QTYPE ADDR from the
-range of available code-points designated for use by "Q and Meta-TYPEs"
-{{!RFC6895}} and recorded it in the Resource Record (RR) TYPEs
-sub-registry of the DNS Parameters registry as follows:
+IANA is requested to allocate a value for ADDR in the "Resource Record
+(RR) TYPEs" registry within the "Domain Name System (DNS) Parameters"
+registry group, from the range designated for QTYPEs and Meta-TYPEs
+(128-255), as follows:
 
-| TYPE  | Value  | Reference      | Template          | Registration Date  |
-| ---   | ---    | ---            |                   |                    |
-| TBA1  | ADDR   | This document  | See {{template}}  | As appropriate     |
+| TYPE  | Value | Meaning                | Reference     |
+| ---   | ---   | ---                    | ---           |
+| ADDR  | TBD1  | All address RRsets     | This document |
 
-The IANA has updated the "iana-dns-class-rr-type" YANG Module
-to reflect this registration, as described in {{!RFC9108}}.
+ADDR affects how responders construct responses, so its processing is
+not "safe to simply discard" in the sense of {{Section 3.1.1 of
+RFC6895}}. Allocation is therefore requested through Standards Action
+rather than Expert Review. (Open issue: this conflicts with
+publication as Experimental; an Expert Review request using the
+template in {{template}} is an alternative.)
 
-# Acknowledgements
-
-This is not the first attempt to specify some kind of multi-QTYPEs
-functionality. The bravery and foolish optimism of all those that
-came before is hereby acknowledged.
-
-An early implementation of this mechanism was implemented in
-authoritative-only DNS servers by Olafur Gudmundsson, Christian
-Elmerot and Pavel Odintsov  at Cloudflare starting around 2016,
-using the private-use code-point 65535 for ADDR.
+IANA is also requested to update the "iana-dns-class-rr-type" YANG
+module as described in {{!RFC9108}}.
 
 --- back
+
+# Deployment {#deployment}
+
+Cloudflare's authoritative DNS servers have answered queries with
+QTYPE 65535 with the A and AAAA RRsets for the QNAME since around
+2016, in a form that predates and differs in detail from this
+specification. Value 65535 is reserved in the RR TYPEs registry and is
+not available for private use; the Private Use range is 65280-65534.
+This document is in part an attempt to put that deployment on a
+proper footing.
+
+Recursive resolvers that do not support this mechanism return
+SERVFAIL when a TYPE65535 query is sent through them to a Cloudflare
+authoritative server, since they find A and AAAA RRs in the ANSWER
+section of a response to a query of a different type.
 
 # RRTYPE Allocation Template {#template}
 
 ~~~
-                 DNS RRTYPE PARAMETER ALLOCATION TEMPLATE
+DNS RRTYPE PARAMETER ALLOCATION TEMPLATE
 
-   When ready for formal consideration, this template is to be submitted
-   to IANA for processing by emailing the template to dns-rrtype-
-   applications@ietf.org.
+A. Submission Date: TBD
 
-   A. Submission Date: 2023-10-10
+B.1 Submission Type:  [X] New RRTYPE  [ ] Modification to RRTYPE
+B.2 Kind of RR:  [ ] Data RR  [X] Meta-RR
 
-   B.1 Submission Type:  [X] New RRTYPE  [ ] Modification to RRTYPE
-   B.2 Kind of RR:  [ ] Data RR  [X] Meta-RR
+C. Contact Information for submitter (will be publicly posted):
+   Name: Joe Abley
+   Email Address: jabley@cloudflare.com
 
-   C. Contact Information for submitter (will be publicly posted):
-      Name: Joe Abley                  Email Address: jabley@cloudflare.com
-      International telephone number: +31 6 45 56 36 34
-      Other contact handles:
+D. Motivation for the new RRTYPE application.
 
-   D. Motivation for the new RRTYPE application.
-      Please keep this part at a high level to inform the Expert and
-      reviewers about uses of the RRTYPE.  Most reviewers will be DNS
-      experts that may have limited knowledge of your application space.
+   See draft-jabley-dnsop-addr-query, Section 1.
 
-      See draft-jabley-dnsop-addr-query-00 section 1.
+E. Description of the proposed RR type.
 
-   E. Description of the proposed RR type.
-      This description can be provided in-line in the template, as an
-      attachment, or with a publicly available URL.
+   See draft-jabley-dnsop-addr-query, Section 3.
 
-      See draft-jabley-dnsop-addr-query-00 section 3.
+F. What existing RRTYPE or RRTYPEs come closest to filling that
+   need and why are they unsatisfactory?
 
-   F. What existing RRTYPE or RRTYPEs come closest to filling that need
-      and why are they unsatisfactory?
+   A and AAAA publish addresses, but obtaining both requires two
+   queries, and the client must choose which to send. RFC 10029
+   allows both to be requested in one query, but the client still
+   chooses. ANY is not limited to addresses, and responders may
+   answer it minimally (RFC 8482).
 
-      The RRTYPEs A and AAAA provide a means of publishing IPv4
-      and IPv6 addresses in the DNS. However, in order to obtain
-      all IPv4 and IPv6 addresses for a particular owner name, two
-      queries are required.  This specification allows the same
-      functionality with a single query.
+G. What mnemonic is requested for the new RRTYPE (optional)?
 
-      The RRTYPE ANY (referred to as * in RFC 1035) provides a
-      means of obtaining all RRTYPEs associated with a single owner
-      name in a single query. However, queries with QTYPE=ANY
-      provide unacceptable amplification potential for some operators
-      and in many cases their use has been curtailed, e.g. see
-      RFC 8482.
+   ADDR
 
-   G. What mnemonic is requested for the new RRTYPE (optional)?
+H. Does the requested RRTYPE make use of any existing IANA
+   registry or require the creation of a new IANA subregistry in
+   DNS Parameters?
 
-      Note: If a mnemonic is not supplied, not allowed, or duplicates an
-      existing RRTYPE or CLASS mnemonic, the Expert will assign a
-      mnemonic.
+   No.
 
-      ADDR
+I. Does the proposal require/expect any changes in DNS
+   servers/resolvers that prevent the new type from being
+   processed as an unknown RRTYPE (see RFC 3597)?
 
-   H. Does the requested RRTYPE make use of any existing IANA registry
-      or require the creation of a new IANA subregistry in DNS
-      Parameters?  If so, please indicate which registry is to be used
-      or created.  If a new subregistry is needed, specify the
-      allocation policy for it and its initial contents.  Also include
-      what the modification procedures will be.
+   Yes. ADDR is a QTYPE; responders and resolvers must implement
+   it, and it is only used between components that do. See
+   draft-jabley-dnsop-addr-query, Section 4.
 
-      No.
-
-   I. Does the proposal require/expect any changes in DNS
-      servers/resolvers that prevent the new type from being processed
-      as an unknown RRTYPE (see [RFC3597])?
-
-      No.
-
-   J. Comments:
+J. Comments:
 ~~~
 
+# Acknowledgments
+{:numbered="false"}
+
+This is not the first attempt to specify some kind of multi-QTYPE
+functionality. The bravery and foolish optimism of all those that
+came before is hereby acknowledged, as is the success of {{RFC10029}}
+in finally getting one published.
+
+An early implementation of this mechanism was written for
+Cloudflare's authoritative DNS servers by Olafur Gudmundsson,
+Christian Elmerot and Pavel Odintsov, starting around 2016.
+
+This document was prepared with the help of two AI tools. Claude Code
+(Anthropic) was used to explore ideas, to research prior work, to
+check statements about other documents and IANA registries, and to
+check the document for internal consistency. Lumo (Lumo Max 2.0) was
+used for an independent review of the document before submission. The
+text was written and edited by the author and by both tools, and it is
+difficult to assess precisely how much each contributed. The author
+reviewed the final text and is responsible for its content.
