@@ -223,12 +223,10 @@ Table of Contents
        including the Question section, which contains QTYPE=ADDR, and
        the EDNS(0) OPT pseudo-RR [RFC6891].
 
-   A DNS64 [RFC6147] resolver that receives an ADDR query includes any
-   AAAA RRset it would synthesise in response to a query for AAAA in the
-   address set, and is subject to the same constraints on DNSSEC as it
-   would be for AAAA.  In particular, a DNS64 resolver that receives an
-   ADDR query with both CD=1 and DO=1 does not synthesise AAAA RRsets
-   (Section 5.5 of [RFC6147]), and returns the address set unchanged.
+   A DNS64 [RFC6147] resolver includes in the address set any AAAA RRset
+   it would synthesise in response to a query for AAAA.  ADDR does not
+   change the well-known incompatibility between DNS64 and DNSSEC
+   (Section 5.5 of [RFC6147]).
 
    If the QNAME owns a CNAME RR, the CNAME is processed once, as it
    would be for a query for any single address RRTYPE, and the address

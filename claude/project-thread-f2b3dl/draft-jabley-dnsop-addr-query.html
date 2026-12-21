@@ -1384,12 +1384,10 @@ including the Question section, which contains QTYPE=ADDR, and the
 EDNS(0) OPT pseudo-RR <span>[<a href="#RFC6891" class="cite xref">RFC6891</a>]</span>.<a href="#section-3.2-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-3.2-3">A DNS64 <span>[<a href="#RFC6147" class="cite xref">RFC6147</a>]</span> resolver that receives an ADDR query includes
-any AAAA RRset it would synthesise in response to a query for AAAA in
-the address set, and is subject to the same constraints on DNSSEC as
-it would be for AAAA. In particular, a DNS64 resolver that receives an
-ADDR query with both CD=1 and DO=1 does not synthesise AAAA RRsets
-(<span><a href="https://rfc-editor.org/rfc/rfc6147#section-5.5" class="relref">Section 5.5</a> of [<a href="#RFC6147" class="cite xref">RFC6147</a>]</span>), and returns the address set unchanged.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-3">A DNS64 <span>[<a href="#RFC6147" class="cite xref">RFC6147</a>]</span> resolver includes in the address set any AAAA
+RRset it would synthesise in response to a query for AAAA. ADDR does
+not change the well-known incompatibility between DNS64 and DNSSEC
+(<span><a href="https://rfc-editor.org/rfc/rfc6147#section-5.5" class="relref">Section 5.5</a> of [<a href="#RFC6147" class="cite xref">RFC6147</a>]</span>).<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 <p id="section-3.2-4">If the QNAME owns a CNAME RR, the CNAME is processed once, as it would
 be for a query for any single address RRTYPE, and the address set is
 determined at the target.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
