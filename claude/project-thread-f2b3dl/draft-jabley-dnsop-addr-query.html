@@ -1189,6 +1189,17 @@ DNS components that are known to support it.<a href="#section-abstract-3" class=
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5">
                 <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-discovering-support-for-add" class="internal xref">Discovering Support for ADDR</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5.2.1">
+                    <p id="section-toc.1-1.3.2.5.2.1.1"><a href="#section-3.5.1" class="auto internal xref">3.5.1</a>.  <a href="#name-local-configuration" class="internal xref">Local Configuration</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5.2.2">
+                    <p id="section-toc.1-1.3.2.5.2.2.1"><a href="#section-3.5.2" class="auto internal xref">3.5.2</a>.  <a href="#name-discovery-of-designated-res" class="internal xref">Discovery of Designated Resolvers</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5.2.3">
+                    <p id="section-toc.1-1.3.2.5.2.3.1"><a href="#section-3.5.3" class="auto internal xref">3.5.3</a>.  <a href="#name-probing-by-recursive-resolv" class="internal xref">Probing by Recursive Resolvers</a></p>
+</li>
+                </ul>
 </li>
             </ul>
 </li>
@@ -1358,9 +1369,9 @@ when DO=1 <span>[<a href="#RFC4035" class="cite xref">RFC4035</a>]</span>.<a hre
             <p id="section-3.2-2.4.1">The RCODE, the AA flag and the other header flags are those that
 would be common to every component response. If the component
 responses would not share an RCODE and header flags, for example
-because the QNAME is at a zone cut, the server <span class="bcp14">MUST NOT</span> combine
-them, and responds with SERVFAIL. (Open issue: whether a more
-helpful outcome is possible here.)<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
+because one of them could not be generated, the responder <span class="bcp14">MUST NOT</span>
+combine them, and responds with SERVFAIL. The initiator then falls
+back to separate queries, and learns which component failed.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.5">
             <p id="section-3.2-2.5.1">In all other respects the response is constructed normally,
@@ -1368,16 +1379,20 @@ including the Question section, which contains QTYPE=ADDR, and the
 EDNS(0) OPT pseudo-RR <span>[<a href="#RFC6891" class="cite xref">RFC6891</a>]</span>.<a href="#section-3.2-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-3.2-3">If the QNAME owns a CNAME RR, the CNAME is processed once, as it would
+<p id="section-3.2-3">A DNS64 <span>[<a href="#RFC6147" class="cite xref">RFC6147</a>]</span> resolver that receives an ADDR query includes
+any AAAA RRset it would synthesise in response to a query for AAAA in
+the address set, and is subject to the same constraints on DNSSEC as
+it would be for AAAA.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">If the QNAME owns a CNAME RR, the CNAME is processed once, as it would
 be for a query for any single address RRTYPE, and the address set is
-determined at the target.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
-<p id="section-3.2-4">If the combined response does not fit within the transport's size
+determined at the target.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.2-5">If the combined response does not fit within the transport's size
 limit, the server sets TC=1 in the usual way. The server <span class="bcp14">MUST NOT</span>
-return a partial address set in a response that does not have TC=1.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
-<p id="section-3.2-5">An address RRTYPE that exists at the QNAME but that the server chooses
+return a partial address set in a response that does not have TC=1.<a href="#section-3.2-5" class="pilcrow">¶</a></p>
+<p id="section-3.2-6">An address RRTYPE that exists at the QNAME but that the server chooses
 not to include for policy reasons is simply absent from the response.
 No proof of nonexistence is included for it, since none could be
-generated.<a href="#section-3.2-5" class="pilcrow">¶</a></p>
+generated.<a href="#section-3.2-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="recursive">
@@ -1443,19 +1458,103 @@ support ADDR.<a href="#section-3.4-3" class="pilcrow">¶</a></p>
         <h3 id="name-discovering-support-for-add">
 <a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-discovering-support-for-add" class="section-name selfRef">Discovering Support for ADDR</a>
         </h3>
-<p id="section-3.5-1">This document does not specify a signalling mechanism for ADDR
-support. Initiators learn which responders support ADDR through local
-configuration, for example where the initiator and the responder are
-operated by the same organisation, or where a recursive resolver
-operator has an arrangement with an authoritative DNS provider.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
-<p id="section-3.5-2">(Open issue: whether an in-band discovery mechanism is needed, and if
-so whether it should reuse the MQTYPE-Response option of
-<span>[<a href="#RFC10029" class="cite xref">RFC10029</a>]</span> rather than define a new one.)<a href="#section-3.5-2" class="pilcrow">¶</a></p>
-<p id="section-3.5-3">Authoritative servers are often deployed using anycast <span>[<a href="#RFC4786" class="cite xref">RFC4786</a>]</span>,
+<p id="section-3.5-1">An initiator learns that a responder supports ADDR in one of three
+ways, listed in order of precedence: local configuration, Discovery of
+Designated Resolvers (for stub resolvers), and probing (for recursive
+resolvers). A stub resolver <span class="bcp14">MUST NOT</span> discover support by probing,
+because a responder without support can return a NOERROR response
+with an empty ANSWER section (see <a href="#legacy" class="auto internal xref">Section 4</a>) that the stub cannot
+distinguish from a name with no addresses. A recursive resolver can
+probe safely, because it has the corresponding A and AAAA responses to
+compare against.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<div id="local-configuration">
+<section id="section-3.5.1">
+          <h4 id="name-local-configuration">
+<a href="#section-3.5.1" class="section-number selfRef">3.5.1. </a><a href="#name-local-configuration" class="section-name selfRef">Local Configuration</a>
+          </h4>
+<p id="section-3.5.1-1">Initiators <span class="bcp14">SHOULD</span> support configuration that marks particular
+responders as supporting, or not supporting, ADDR. This suits cases
+where the initiator and the responder are operated by the same
+organisation, or where a recursive resolver operator has an
+arrangement with an authoritative DNS provider. Configuration
+overrides any other discovery mechanism.<a href="#section-3.5.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="ddr">
+<section id="section-3.5.2">
+          <h4 id="name-discovery-of-designated-res">
+<a href="#section-3.5.2" class="section-number selfRef">3.5.2. </a><a href="#name-discovery-of-designated-res" class="section-name selfRef">Discovery of Designated Resolvers</a>
+          </h4>
+<p id="section-3.5.2-1">A recursive resolver that supports ADDR signals this by including the
+"addr" SvcParamKey (see <a href="#iana" class="auto internal xref">Section 8</a>) in the SVCB RRs it publishes for
+Discovery of Designated Resolvers <span>[<a href="#RFC9462" class="cite xref">RFC9462</a>]</span>, i.e. in its responses
+to queries for _dns.resolver.arpa with QTYPE=SVCB, and in any SVCB RRs
+used for Discovery of Network-designated Resolvers <span>[<a href="#RFC9463" class="cite xref">RFC9463</a>]</span>.<a href="#section-3.5.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.5.2-2">The "addr" SvcParamKey has no value; its presence indicates support.
+Its presentation format is the key name alone, and its wire format
+SvcParamValue is empty. A client <span class="bcp14">MUST</span> treat a non-empty value as a
+malformed SVCB RR.<a href="#section-3.5.2-2" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-3.5.2-3">
+<pre>
+_dns.resolver.arpa.  7200  IN  SVCB  1 dot.example.net. (
+                                     alpn=dot addr )
+</pre><a href="#section-3.5.2-3" class="pilcrow">¶</a>
+</div>
+<p id="section-3.5.2-4">A stub resolver that has completed Verified Discovery of a designated
+resolver (<span><a href="https://rfc-editor.org/rfc/rfc9462#section-4.2" class="relref">Section 4.2</a> of [<a href="#RFC9462" class="cite xref">RFC9462</a>]</span>) and has seen "addr" in the
+corresponding SVCB RR <span class="bcp14">MAY</span> send ADDR queries to that resolver over the
+designated encrypted transport. A stub resolver <span class="bcp14">MUST NOT</span> infer ADDR
+support from DDR responses that it has not verified in this way,
+since an on-path attacker could otherwise add or remove the key, and
+<span class="bcp14">MUST NOT</span> use the signal for unencrypted transports to the same
+resolver.<a href="#section-3.5.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.5.2-5">A resolver that advertises "addr" <span class="bcp14">MUST</span> support ADDR on every
+transport and address it advertises in the same SVCB RRset.<a href="#section-3.5.2-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="probing">
+<section id="section-3.5.3">
+          <h4 id="name-probing-by-recursive-resolv">
+<a href="#section-3.5.3" class="section-number selfRef">3.5.3. </a><a href="#name-probing-by-recursive-resolv" class="section-name selfRef">Probing by Recursive Resolvers</a>
+          </h4>
+<p id="section-3.5.3-1">A recursive resolver that has no configuration for an authoritative
+server's address <span class="bcp14">MAY</span> probe for ADDR support as follows.<a href="#section-3.5.3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3.5.3-2">
+<li id="section-3.5.3-2.1">
+              <p id="section-3.5.3-2.1.1">When the resolver next needs to send a query with QTYPE=A or
+QTYPE=AAAA to that address, it sends queries for A, AAAA and ADDR
+for the same (QNAME, QCLASS) in parallel.<a href="#section-3.5.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.5.3-2.2">
+              <p id="section-3.5.3-2.2.1">If the ADDR response is NOERROR and its ANSWER section contains
+exactly the address RRsets present in the A and AAAA responses,
+or a subset of them, the resolver records the address as
+supporting ADDR.<a href="#section-3.5.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.5.3-2.3">
+              <p id="section-3.5.3-2.3.1">If the ADDR response is anything else, including NOERROR with an
+empty ANSWER section when the A or AAAA response was not empty, or
+FORMERR, NOTIMP, REFUSED, SERVFAIL or no response, the resolver
+records the address as not supporting ADDR.<a href="#section-3.5.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.5.3-2.4">
+              <p id="section-3.5.3-2.4.1">If the A and AAAA responses were both negative, the probe is
+inconclusive and nothing is recorded.<a href="#section-3.5.3-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          </ol>
+<p id="section-3.5.3-3">Each record carries a timestamp, and the resolver repeats the probe
+when the record is older than a locally configured lifetime. A
+lifetime of one day is suggested as a starting point. Probing costs
+one additional query per authoritative server address per lifetime.<a href="#section-3.5.3-3" class="pilcrow">¶</a></p>
+<p id="section-3.5.3-4">The resolver uses the A and AAAA responses from a probe to answer the
+query that triggered it, regardless of the probe's outcome.<a href="#section-3.5.3-4" class="pilcrow">¶</a></p>
+<p id="section-3.5.3-5">Authoritative servers are often deployed using anycast <span>[<a href="#RFC4786" class="cite xref">RFC4786</a>]</span>,
 with many independent instances answering on the same address. All
 instances that answer on a given address <span class="bcp14">MUST</span> support ADDR
 consistently before that address is configured as supporting ADDR
-anywhere.<a href="#section-3.5-3" class="pilcrow">¶</a></p>
+anywhere.<a href="#section-3.5.3-5" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 </section>
@@ -1631,9 +1730,19 @@ address family. An attacker in that position can already block
 queries for one address type, so this does not introduce a new
 capability, but initiators that need assurance can fall back to
 separate queries.<a href="#section-7-4" class="pilcrow">¶</a></p>
+<p id="section-7-5">An on-path attacker that can modify unvalidated DDR responses can add
+or remove the "addr" SvcParamKey. Removing it causes the stub to send
+A and AAAA queries, which is harmless. Adding it causes the stub to
+send ADDR queries to a resolver that may not support them, which can
+result in the stub concluding that a name has no addresses;
+<a href="#ddr" class="auto internal xref">Section 3.5.2</a> limits this by restricting the signal to designated
+encrypted transports whose discovery has been verified. Probing results (see <a href="#probing" class="auto internal xref">Section 3.5.3</a>)
+can likewise be poisoned by an attacker able to spoof authoritative
+responses, with no worse effect than the same attacker could already
+achieve by spoofing A and AAAA responses.<a href="#section-7-5" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="iana-considerations">
+<div id="iana">
 <section id="section-8">
       <h2 id="name-iana-considerations">
 <a href="#section-8" class="section-number selfRef">8. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
@@ -1668,6 +1777,29 @@ publication as Experimental; an Expert Review request using the
 template in <a href="#template" class="auto internal xref">Appendix B</a> is an alternative.)<a href="#section-8-3" class="pilcrow">¶</a></p>
 <p id="section-8-4">IANA is also requested to update the "iana-dns-class-rr-type" YANG
 module as described in <span>[<a href="#RFC9108" class="cite xref">RFC9108</a>]</span>.<a href="#section-8-4" class="pilcrow">¶</a></p>
+<p id="section-8-5">IANA is requested to register the following entry in the "DNS SVCB
+Service Parameter Keys (SvcParamKeys)" registry <span>[<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>:<a href="#section-8-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-2">
+        <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Number</th>
+            <th class="text-left" rowspan="1" colspan="1">Name</th>
+            <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            <th class="text-left" rowspan="1" colspan="1">Change Controller</th>
+            <th class="text-left" rowspan="1" colspan="1">Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">TBD2</td>
+            <td class="text-left" rowspan="1" colspan="1">addr</td>
+            <td class="text-left" rowspan="1" colspan="1">Resolver supports the ADDR pseudo QTYPE</td>
+            <td class="text-left" rowspan="1" colspan="1">IETF</td>
+            <td class="text-left" rowspan="1" colspan="1">This document</td>
+          </tr>
+        </tbody>
+      </table>
 </section>
 </div>
 <div id="sec-combined-references">
@@ -1717,6 +1849,14 @@ module as described in <span>[<a href="#RFC9108" class="cite xref">RFC9108</a>]<
         <dd>
 <span class="refAuthor">Lhotka, L.</span> and <span class="refAuthor">P. Špaček</span>, <span class="refTitle">"YANG Types for DNS Classes and Resource Record Types"</span>, <span class="seriesInfo">RFC 9108</span>, <span class="seriesInfo">DOI 10.17487/RFC9108</span>, <time datetime="2021-09" class="refDate">September 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9108">https://www.rfc-editor.org/rfc/rfc9108</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC9460">[RFC9460]</dt>
+        <dd>
+<span class="refAuthor">Schwartz, B.</span>, <span class="refAuthor">Bishop, M.</span>, and <span class="refAuthor">E. Nygren</span>, <span class="refTitle">"Service Binding and Parameter Specification via the DNS (SVCB and HTTPS Resource Records)"</span>, <span class="seriesInfo">RFC 9460</span>, <span class="seriesInfo">DOI 10.17487/RFC9460</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9460">https://www.rfc-editor.org/rfc/rfc9460</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9462">[RFC9462]</dt>
+        <dd>
+<span class="refAuthor">Pauly, T.</span>, <span class="refAuthor">Kinnear, E.</span>, <span class="refAuthor">Wood, C. A.</span>, <span class="refAuthor">McManus, P.</span>, and <span class="refAuthor">T. Jensen</span>, <span class="refTitle">"Discovery of Designated Resolvers"</span>, <span class="seriesInfo">RFC 9462</span>, <span class="seriesInfo">DOI 10.17487/RFC9462</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9462">https://www.rfc-editor.org/rfc/rfc9462</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC9499">[RFC9499]</dt>
         <dd>
 <span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">K. Fujiwara</span>, <span class="refTitle">"DNS Terminology"</span>, <span class="seriesInfo">BCP 219</span>, <span class="seriesInfo">RFC 9499</span>, <span class="seriesInfo">DOI 10.17487/RFC9499</span>, <time datetime="2024-03" class="refDate">March 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9499">https://www.rfc-editor.org/rfc/rfc9499</a>&gt;</span>. </dd>
@@ -1742,13 +1882,17 @@ module as described in <span>[<a href="#RFC9108" class="cite xref">RFC9108</a>]<
         <dd>
 <span class="refAuthor">Abley, J.</span> and <span class="refAuthor">K. Lindqvist</span>, <span class="refTitle">"Operation of Anycast Services"</span>, <span class="seriesInfo">BCP 126</span>, <span class="seriesInfo">RFC 4786</span>, <span class="seriesInfo">DOI 10.17487/RFC4786</span>, <time datetime="2006-12" class="refDate">December 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc4786">https://www.rfc-editor.org/rfc/rfc4786</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC6147">[RFC6147]</dt>
+        <dd>
+<span class="refAuthor">Bagnulo, M.</span>, <span class="refAuthor">Sullivan, A.</span>, <span class="refAuthor">Matthews, P.</span>, and <span class="refAuthor">I. van Beijnum</span>, <span class="refTitle">"DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers"</span>, <span class="seriesInfo">RFC 6147</span>, <span class="seriesInfo">DOI 10.17487/RFC6147</span>, <time datetime="2011-04" class="refDate">April 2011</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6147">https://www.rfc-editor.org/rfc/rfc6147</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8305">[RFC8305]</dt>
         <dd>
 <span class="refAuthor">Schinazi, D.</span> and <span class="refAuthor">T. Pauly</span>, <span class="refTitle">"Happy Eyeballs Version 2: Better Connectivity Using Concurrency"</span>, <span class="seriesInfo">RFC 8305</span>, <span class="seriesInfo">DOI 10.17487/RFC8305</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8305">https://www.rfc-editor.org/rfc/rfc8305</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC9460">[RFC9460]</dt>
+<dt id="RFC9463">[RFC9463]</dt>
       <dd>
-<span class="refAuthor">Schwartz, B.</span>, <span class="refAuthor">Bishop, M.</span>, and <span class="refAuthor">E. Nygren</span>, <span class="refTitle">"Service Binding and Parameter Specification via the DNS (SVCB and HTTPS Resource Records)"</span>, <span class="seriesInfo">RFC 9460</span>, <span class="seriesInfo">DOI 10.17487/RFC9460</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9460">https://www.rfc-editor.org/rfc/rfc9460</a>&gt;</span>. </dd>
+<span class="refAuthor">Boucadair, M., Ed.</span>, <span class="refAuthor">Reddy.K, T., Ed.</span>, <span class="refAuthor">Wing, D.</span>, <span class="refAuthor">Cook, N.</span>, and <span class="refAuthor">T. Jensen</span>, <span class="refTitle">"DHCP and Router Advertisement Options for the Discovery of Network-designated Resolvers (DNR)"</span>, <span class="seriesInfo">RFC 9463</span>, <span class="seriesInfo">DOI 10.17487/RFC9463</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9463">https://www.rfc-editor.org/rfc/rfc9463</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
