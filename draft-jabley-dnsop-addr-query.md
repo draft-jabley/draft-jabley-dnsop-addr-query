@@ -166,7 +166,9 @@ follows.
 A DNS64 {{?RFC6147}} resolver that receives an ADDR query includes
 any AAAA RRset it would synthesise in response to a query for AAAA in
 the address set, and is subject to the same constraints on DNSSEC as
-it would be for AAAA.
+it would be for AAAA. In particular, a DNS64 resolver that receives an
+ADDR query with both CD=1 and DO=1 does not synthesise AAAA RRsets
+({{Section 5.5 of RFC6147}}), and returns the address set unchanged.
 
 If the QNAME owns a CNAME RR, the CNAME is processed once, as it would
 be for a query for any single address RRTYPE, and the address set is
@@ -216,7 +218,10 @@ to its client, for example because it has knowledge of the client's
 network that the authoritative server lacks. A resolver MUST NOT add
 address RRsets that the authoritative server left out, since doing so
 would override a deliberate omission; the only exception is AAAA
-RRsets synthesised by DNS64, described in {{auth}}. Any filtering that
+RRsets synthesised by DNS64, described in {{auth}}. This rule cannot be
+enforced by DNSSEC: the RRSIGs in an ADDR response cover individual
+RRsets, not the composition of the address set, so a genuine RRset
+added by a resolver, with its signatures, would validate. Any filtering that
 a resolver applies to responses to queries for A or AAAA, such as
 removing private addresses to mitigate DNS rebinding, or policy
 applied through a response policy zone, applies equally to the
