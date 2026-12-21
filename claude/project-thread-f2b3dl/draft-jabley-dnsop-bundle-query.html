@@ -1522,49 +1522,52 @@ Errors.<a href="#section-3.5-2" class="pilcrow">¶</a></p>
 <p id="section-3.6-1">A recursive resolver handles BUNDLE queries as follows.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-3.6-2">
 <li id="section-3.6-2.1">
-            <p id="section-3.6-2.1.1">If it cannot answer a BUNDLE query from its cache, and has
-discovered that the authoritative servers for the QNAME support
-BUNDLE (<a href="#discovery" class="auto internal xref">Section 3.8</a>), it sends them a BUNDLE query and returns the
-bundle it receives.<a href="#section-3.6-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.1.1">If a recursive resolver cannot answer a BUNDLE query from its cache,
+and has discovered that the authoritative servers for the QNAME
+support BUNDLE (<a href="#discovery" class="auto internal xref">Section 3.8</a>), the resolver sends them a BUNDLE
+query and returns the bundle it receives.<a href="#section-3.6-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.2">
-            <p id="section-3.6-2.2.1">If it cannot answer from its cache and has not discovered support,
-it builds the bundle itself, as described in <a href="#auth" class="auto internal xref">Section 3.2</a>, sending
-queries for any RRSets in the bundle that it does not hold.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.2.1">If a recursive resolver cannot answer a BUNDLE query from its cache
+and has not discovered support, the resolver builds the bundle
+itself, as described in <a href="#auth" class="auto internal xref">Section 3.2</a>, sending queries for any RRSets in
+the bundle that it does not hold.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.3">
-            <p id="section-3.6-2.3.1">When building a bundle itself, its policy <span class="bcp14">MAY</span> be informed by the
-RRSets it already holds in its cache for the QNAME, or by the
-RRTypes its clients commonly query for at that name. Absent any such
-policy, the bundle is the A and AAAA RRSets.<a href="#section-3.6-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.3.1">When a recursive resolver builds a bundle itself, the resolver's
+policy <span class="bcp14">MAY</span> be informed by the RRSets it already holds in its cache
+for the QNAME, or by the RRTypes its clients commonly query for at
+that name. Absent any such policy, the bundle is the A and AAAA
+RRSets.<a href="#section-3.6-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.4">
-            <p id="section-3.6-2.4.1">It caches the RRSets in a BUNDLE response from an authoritative
-server as if they had been received in responses to queries for
-their own types, subject to <span><a href="https://rfc-editor.org/rfc/rfc2181#section-5.4.1" class="relref">Section 5.4.1</a> of [<a href="#RFC2181" class="cite xref">RFC2181</a>]</span>.<a href="#section-3.6-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.4.1">A recursive resolver caches the RRSets in a BUNDLE response from an
+authoritative server as if they had been received in responses to
+queries for their own types, subject to <span><a href="https://rfc-editor.org/rfc/rfc2181#section-5.4.1" class="relref">Section 5.4.1</a> of [<a href="#RFC2181" class="cite xref">RFC2181</a>]</span>.<a href="#section-3.6-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.5">
-            <p id="section-3.6-2.5.1">It <span class="bcp14">MAY</span> cache the composition of a bundle received from an
-authoritative server, for no longer than the smallest TTL in the
-bundle, and use it to answer later BUNDLE queries from cache.<a href="#section-3.6-2.5.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.5.1">A recursive resolver <span class="bcp14">MAY</span> cache the composition of a bundle received
+from an authoritative server, for no longer than the smallest TTL in
+the bundle, and use it to answer later BUNDLE queries from cache.<a href="#section-3.6-2.5.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.6">
-            <p id="section-3.6-2.6.1">If it would send a BUNDLE query to the authoritative servers
-(point 1), it <span class="bcp14">MUST NOT</span> instead answer by assembling a bundle from
-cached RRSets of its own choosing.<a href="#section-3.6-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.6.1">A recursive resolver that would send a BUNDLE query to the
+authoritative servers (point 1) <span class="bcp14">MUST NOT</span> instead answer by
+assembling a bundle from cached RRSets of its own choosing.<a href="#section-3.6-2.6.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.7">
-            <p id="section-3.6-2.7.1">It <span class="bcp14">MAY</span> remove RRSets from a bundle received from an authoritative
-server.<a href="#section-3.6-2.7.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.7.1">A recursive resolver <span class="bcp14">MAY</span> remove RRSets from a bundle received from
+an authoritative server.<a href="#section-3.6-2.7.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.8">
-            <p id="section-3.6-2.8.1">It applies to a bundle any filtering it applies to individual
-responses, such as DNS rebinding protection or response policy
-zones.<a href="#section-3.6-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.8.1">A recursive resolver applies to a bundle any filtering it applies to
+individual responses, such as DNS rebinding protection or response
+policy zones.<a href="#section-3.6-2.8.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.6-2.9">
-            <p id="section-3.6-2.9.1">It <span class="bcp14">MUST NOT</span> add RRSets to a bundle received from an authoritative
-server, other than AAAA RRSets synthesised by DNS64.<a href="#section-3.6-2.9.1" class="pilcrow">¶</a></p>
+            <p id="section-3.6-2.9.1">A recursive resolver <span class="bcp14">MUST NOT</span> add RRSets to a bundle received from
+an authoritative server, other than AAAA RRSets synthesised by
+DNS64.<a href="#section-3.6-2.9.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
 </section>
