@@ -111,9 +111,11 @@ that receives queries and generates responses. A recursive resolver is
 both a responder (to its clients) and an initiator (towards
 authoritative servers).
 
-"Bundle" means the set of RRsets that a responder returns in the
-ANSWER section of a response to a BUNDLE query for a particular
-(QNAME, QCLASS).
+"Bundle" means the set of RRsets that a responder selects as most
+useful in response to a BUNDLE query for a particular (QNAME, QCLASS).
+A bundle has two parts: RRsets owned by the QNAME, which are returned
+in the ANSWER section, and related RRsets owned by other names, which
+are returned in the ADDITIONAL section.
 
 "Address RRTYPE" means A or AAAA.
 
@@ -154,35 +156,46 @@ follows.
    CNAME once, as it would for a query for any data RRTYPE, and the
    remaining steps apply at the target.
 
-2. The server determines the bundle. The bundle consists of zero or
-   more RRsets of data RRTYPEs that exist at the QNAME, or that the
-   server would synthesise for the QNAME in response to a query for
-   that RRTYPE. How the server chooses the bundle is a matter of local
-   policy. Absent any such policy, the bundle is every A and AAAA
-   RRset that exists at the QNAME.
+2. The server determines the bundle. How the server chooses the
+   bundle is a matter of local policy. Absent any such policy, the
+   bundle is every A and AAAA RRset that exists at the QNAME, and
+   nothing else. The bundle can contain:
 
-3. The server places the bundle in the ANSWER section, with the
-   corresponding RRSIG RRs when DO=1 {{!RFC4035}}.
+   - RRsets of data RRTYPEs that exist at the QNAME, or that the server
+     would synthesise for the QNAME in response to a query for that
+     RRTYPE;
 
-4. The server places in the ADDITIONAL section whatever additional
-   section processing for each RRset in the bundle would produce, for
-   example the addresses of the targets of MX or HTTPS RRs.
+   - RRsets that additional section processing for those RRsets would
+     produce, for example the addresses of the targets of MX or HTTPS
+     RRs; and
 
-5. The server MAY also place in the ADDITIONAL section RRsets owned by
-   names that are related to the QNAME, such as names formed by
-   prefixing the QNAME with underscore labels {{?RFC8552}}, when it
-   considers them useful together with the bundle, with the
-   corresponding RRSIG RRs when DO=1. Such RRsets MUST be in a zone for
-   which the server is authoritative, and MUST NOT be placed in the
+   - RRsets owned by other names that are related to the QNAME, such as
+     names formed by prefixing the QNAME with underscore labels
+     {{?RFC8552}}, that the server considers useful together with the
+     rest of the bundle.
+
+   RRsets owned by names other than the QNAME MUST be in a zone for
+   which the server is authoritative.
+
+3. The server places the RRsets in the bundle that are owned by the
+   QNAME in the ANSWER section, with the corresponding RRSIG RRs when
+   DO=1 {{!RFC4035}}.
+
+4. The server places the remaining RRsets in the bundle in the
+   ADDITIONAL section, with the corresponding RRSIG RRs when DO=1. It
+   MUST NOT place RRsets owned by names other than the QNAME in the
    ANSWER section.
+
+5. The server places nothing else in the ANSWER or ADDITIONAL
+   sections, apart from the OPT pseudo-RR {{!RFC6891}}.
 
 6. The response makes no statement about RRtypes that are absent from
    it. The server does not include proofs of nonexistence for RRtypes
    it leaves out, whether or not RRsets of those types exist.
 
-7. If the bundle is empty, the server responds as it would to a query
-   for a single RRTYPE that does not exist at the QNAME: NXDOMAIN if
-   the name does not exist, and otherwise NOERROR with an empty ANSWER
+7. If the bundle contains no RRsets owned by the QNAME, the server
+   responds as it would to a query for a single RRTYPE that does not
+   exist at the QNAME: NXDOMAIN if the name does not exist, and otherwise NOERROR with an empty ANSWER
    section, in both cases with the usual AUTHORITY section contents and
    proofs of nonexistence when DO=1.
 
@@ -196,7 +209,7 @@ change the well-known incompatibility between DNS64 and DNSSEC
 Over UDP, a response to a BUNDLE query carries only address RRsets:
 the ANSWER section MUST NOT contain RRsets of any other type, other
 than RRSIG RRs and CNAME RRs, and the ADDITIONAL section MUST NOT
-contain RRsets placed there under steps 4 or 5 of {{auth}}. If the
+contain any part of the bundle. If the
 bundle the responder would return over a stream transport contains
 anything else, the responder sets TC=1, prompting the initiator to
 retry over a stream transport, where the full bundle is returned.
@@ -210,11 +223,12 @@ responder's full selection uses a stream transport from the start.
 
 ## Truncation
 
-If the RRsets in the ANSWER section do not fit within the transport's
-size limit, the server sets TC=1 in the usual way, and MUST NOT
-return a partial bundle in a response that does not have TC=1. RRsets
-in the ADDITIONAL section MAY be left out to make the response fit,
-without setting TC=1, as with any other response.
+If the RRsets of the bundle that belong in the ANSWER section do not
+fit within the transport's size limit, the server sets TC=1 in the
+usual way, and MUST NOT leave any of them out of a response that does
+not have TC=1. RRsets of the bundle that belong in the ADDITIONAL
+section MAY be left out to make the response fit, without setting
+TC=1, as with any other additional section data.
 
 ## Failures and Extended DNS Errors {#errors}
 
@@ -254,8 +268,8 @@ queries for their own types, subject to the trustworthiness rules of
 {{Section 5.4.1 of !RFC2181}}. RRsets from the ADDITIONAL section are
 of lower trustworthiness, and a resolver MAY ignore them. A resolver
 MAY also cache the composition of the bundle, keyed on (QNAME, QCLASS,
-BUNDLE), for no longer than the smallest TTL of the RRs in the ANSWER
-section, and use that cached composition together with cached RRsets
+BUNDLE), for no longer than the smallest TTL of the RRs in the
+bundle, and use that cached composition together with cached RRsets
 to answer subsequent BUNDLE queries. A resolver MUST NOT answer a
 BUNDLE query by assembling cached RRsets that were not obtained
 together in a BUNDLE response if it would have sent a BUNDLE query to
@@ -265,7 +279,7 @@ authoritative server's selection.
 A resolver MAY remove RRsets from a bundle before returning it to its
 client, for example because it has knowledge of the client's network
 that the authoritative server lacks. A resolver MUST NOT add RRsets to
-the ANSWER section that the authoritative server left out, since doing
+a bundle that the authoritative server left out of it, since doing
 so would override a deliberate omission; the only exception is AAAA
 RRsets synthesised by DNS64. This rule cannot be enforced by DNSSEC:
 the RRSIGs in a BUNDLE response cover individual RRsets, not the
