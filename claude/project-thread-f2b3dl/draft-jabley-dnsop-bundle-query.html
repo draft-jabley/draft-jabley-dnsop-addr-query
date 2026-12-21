@@ -1381,9 +1381,11 @@ follows.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
 <li id="section-3.2-2.1">
             <p id="section-3.2-2.1.1">If the QNAME is at or below a zone cut for which the server is not
 authoritative, the server returns a referral, as it would for any
-other QTYPE. If the QNAME owns a CNAME RR, the server processes the
-CNAME once, as it would for a query for any data RRTYPE, and the
-remaining steps apply at the target.<a href="#section-3.2-2.1.1" class="pilcrow">¶</a></p>
+other QTYPE. If the QNAME owns a CNAME RR, the server follows the
+CNAME chain as it would for a query for any data RRTYPE, placing
+the CNAME RRs in the ANSWER section, for as far as its own data
+allows. References to the QNAME in the remaining steps then mean
+the name at the end of the chain.<a href="#section-3.2-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-3.2-2.2">
             <p id="section-3.2-2.2.1">The server determines the bundle. How the server chooses the

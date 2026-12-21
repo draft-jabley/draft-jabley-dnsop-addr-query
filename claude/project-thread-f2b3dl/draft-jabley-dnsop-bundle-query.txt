@@ -213,8 +213,10 @@ Table of Contents
    1.  If the QNAME is at or below a zone cut for which the server is
        not authoritative, the server returns a referral, as it would for
        any other QTYPE.  If the QNAME owns a CNAME RR, the server
-       processes the CNAME once, as it would for a query for any data
-       RRTYPE, and the remaining steps apply at the target.
+       follows the CNAME chain as it would for a query for any data
+       RRTYPE, placing the CNAME RRs in the ANSWER section, for as far
+       as its own data allows.  References to the QNAME in the remaining
+       steps then mean the name at the end of the chain.
 
    2.  The server determines the bundle.  How the server chooses the
        bundle is a matter of local policy.  Absent any such policy, the
