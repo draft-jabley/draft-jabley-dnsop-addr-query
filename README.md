@@ -1,4 +1,15 @@
-# draft-jabley-dnsop-addr-query
+<!-- regenerate: off (background section added by hand) -->
+
+# The ADDR Pseudo Query Type
+
+This is the working area for the individual Internet-Draft, "The ADDR Pseudo Query Type".
+
+* [Editor's Copy](https://draft-jabley.github.io/draft-jabley-dnsop-addr-query/#go.draft-jabley-dnsop-addr-query.html)
+* [Datatracker Page](https://datatracker.ietf.org/doc/draft-jabley-dnsop-addr-query)
+* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-addr-query)
+* [Compare Editor's Copy to Individual Draft](https://draft-jabley.github.io/draft-jabley-dnsop-addr-query/#go.draft-jabley-dnsop-addr-query.diff)
+
+## Background
 
 A QTYPE to request all available addresses at once. Based on the TYPE65535 functionality implemented on Cloudflare's authoritative DNS servers.
 
@@ -35,4 +46,23 @@ A QTYPE to request all available addresses at once. Based on the TYPE65535 funct
     ;; WHEN: Tue Oct 10 11:20:58 UTC 2023
     ;; MSG SIZE  rcvd: 345
     
-    [monster:~]% 
+    [monster:~]%
+
+## Contributing
+
+See the
+[guidelines for contributions](https://github.com/draft-jabley/draft-jabley-dnsop-addr-query/blob/main/CONTRIBUTING.md).
+
+The contributing file also has tips on how to make contributions, if you
+don't already know how to do that.
+
+## Command Line Usage
+
+Formatted text and HTML versions of the draft can be built using `make`.
+
+```sh
+$ make
+```
+
+Command line usage requires that you have the necessary software installed.  See
+[the instructions](https://github.com/martinthomson/i-d-template/blob/main/doc/SETUP.md).
