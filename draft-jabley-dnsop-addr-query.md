@@ -46,9 +46,10 @@ response. The selection of which addresses to return is made by the
 responder, which may have context about the name that the client
 lacks, rather than being enumerated by the client.
 
-Because existing DNS software does not handle unknown query types in
-this range in a consistent or safe way, ADDR is only used between
-DNS components that are known to support it.
+Existing DNS software does not handle unknown query types in this
+range consistently, so initiators discover support before using ADDR,
+and fall back to separate queries whenever a response suggests that
+support is missing.
 
 --- middle
 
@@ -120,9 +121,12 @@ An initiator sends an ADDR query in order to obtain the address set
 for a (QNAME, QCLASS). Apart from the QTYPE, the query is constructed
 exactly as a query with QTYPE=A or QTYPE=AAAA would be.
 
-An initiator MUST NOT send a query with QTYPE=ADDR to a responder
-unless it has reason to believe that the responder supports ADDR (see
-{{discovery}}). {{legacy}} explains why.
+An initiator SHOULD NOT send a query with QTYPE=ADDR to a responder
+unless it has discovered that the responder supports ADDR, or is
+probing for support (see {{discovery}}). An initiator that sends ADDR
+to a responder without support wastes a round trip; {{legacy}}
+describes what such responders do, and {{receiving}} how the initiator
+recovers.
 
 ## Constructing ADDR Responses at Authoritative Servers {#auth}
 
@@ -192,8 +196,9 @@ for a name that is not in its cache behaves as follows.
   case the address set reflects no policy at the authoritative
   server.
 
-A resolver MUST NOT forward an ADDR query to an authoritative server
-that it does not know to support ADDR.
+A resolver relays an ADDR query to an authoritative server only if it
+has discovered that the server supports ADDR, or as part of a probe
+(see {{discovery}}).
 
 The address RRsets in an ADDR response are ordinary A and AAAA
 RRsets, and a resolver caches them as such. A resolver MAY also cache
@@ -210,12 +215,23 @@ server's selection.
 policy to the address set, e.g. on a network without IPv4
 connectivity.)
 
-## Receiving ADDR Responses
+## Receiving ADDR Responses {#receiving}
 
-An initiator that receives a NOERROR response to an ADDR query treats
-the address RRsets in the ANSWER section as the complete set of
-addresses for the QNAME, and SHOULD NOT send separate queries for
-address RRTYPEs that are absent.
+An initiator that receives a NOERROR response to an ADDR query whose
+ANSWER section contains at least one address RRset treats the address
+RRsets in the ANSWER section as the complete set of addresses for the
+QNAME, and SHOULD NOT send separate queries for address RRTYPEs that
+are absent.
+
+An initiator that receives a NOERROR response to an ADDR query with no
+address RRsets in the ANSWER section MUST NOT conclude from it that
+the name has no addresses, and MUST instead send separate queries for
+each address RRTYPE. Such a response can come from a responder that
+does not implement ADDR (see {{legacy}}). If the separate queries
+return addresses, the initiator records the responder as not
+supporting ADDR. This costs additional queries for names that have no
+addresses at all, which is the price of being able to use ADDR
+without a secure signal of support.
 
 The absence of an address RRTYPE from an ADDR response does not by
 itself mean that no RRset of that type exists; it means that the
@@ -224,21 +240,25 @@ initiator can distinguish the two cases using the proofs of
 nonexistence described in {{auth}}.
 
 An initiator that receives SERVFAIL, NOTIMP, FORMERR or REFUSED in
-response to an ADDR query SHOULD fall back to separate queries for
-each address RRTYPE, and SHOULD record that the responder does not
-support ADDR.
+response to an ADDR query, or no response, MUST fall back to separate
+queries for each address RRTYPE, and SHOULD record that the responder
+does not support ADDR.
 
 ## Discovering Support for ADDR {#discovery}
 
+ADDR is intended to work over any transport, including UDP, so
+discovery cannot depend on an authenticated channel. Instead, safety
+comes from the fallback rules in {{receiving}}: an initiator that sends
+ADDR to a responder that does not support it gets an error or an empty
+answer, falls back to separate queries, and loses only a round trip.
+Discovery mechanisms therefore serve to avoid that wasted round trip,
+not to make ADDR safe.
+
 An initiator learns that a responder supports ADDR in one of three
-ways, listed in order of precedence: local configuration, Discovery of
-Designated Resolvers (for stub resolvers), and probing (for recursive
-resolvers). A stub resolver MUST NOT discover support by probing,
-because a responder without support can return a NOERROR response
-with an empty ANSWER section (see {{legacy}}) that the stub cannot
-distinguish from a name with no addresses. A recursive resolver can
-probe safely, because it has the corresponding A and AAAA responses to
-compare against.
+ways, listed in order of precedence: local configuration, an
+advertisement through Discovery of Designated Resolvers, and probing.
+An initiator that records a responder as not supporting ADDR SHOULD
+NOT send ADDR queries to it until that record expires.
 
 ### Local Configuration
 
@@ -267,22 +287,22 @@ _dns.resolver.arpa.  7200  IN  SVCB  1 dot.example.net. (
                                      alpn=dot addr )
 ~~~
 
-A stub resolver that has completed Verified Discovery of a designated
-resolver ({{Section 4.2 of RFC9462}}) and has seen "addr" in the
-corresponding SVCB RR MAY send ADDR queries to that resolver over the
-designated encrypted transport. A stub resolver MUST NOT infer ADDR
-support from DDR responses that it has not verified in this way,
-since an on-path attacker could otherwise add or remove the key, and
-MUST NOT use the signal for unencrypted transports to the same
-resolver.
+A stub resolver that sees "addr" in a SVCB RR for _dns.resolver.arpa
+obtained from its resolver MAY send ADDR queries to that resolver, over
+any transport, including the unencrypted transport over which the SVCB
+RR was obtained. Verified Discovery ({{Section 4.2 of RFC9462}}) is
+not required, because a false advertisement costs at most a round trip
+(see {{receiving}}).
 
 A resolver that advertises "addr" MUST support ADDR on every
 transport and address it advertises in the same SVCB RRset.
 
-### Probing by Recursive Resolvers {#probing}
+### Probing {#probing}
 
-A recursive resolver that has no configuration for an authoritative
-server's address MAY probe for ADDR support as follows.
+An initiator that has neither configuration nor a DDR advertisement
+for a responder MAY probe for ADDR support. A recursive resolver
+probing an authoritative server proceeds as follows; a stub resolver
+can do the same with its recursive resolver.
 
 1. When the resolver next needs to send a query with QTYPE=A or
    QTYPE=AAAA to that address, it sends queries for A, AAAA and ADDR
@@ -335,9 +355,9 @@ by one large DNS provider returned FORMERR for the same QTYPE.
 
 A NOERROR response with an empty ANSWER section is the worst of these
 outcomes for ADDR, since an initiator could read it as an assertion
-that the name has no addresses. This is why {{specification}} forbids
-sending ADDR queries to responders that are not known to support
-them.
+that the name has no addresses. This is why {{receiving}} requires an
+initiator to fall back to separate queries on receiving such a
+response.
 
 Separately, when an authoritative server that supports ADDR answers a
 recursive resolver that does not, the resolver sees A and AAAA RRs in
@@ -464,13 +484,13 @@ queries for one address type, so this does not introduce a new
 capability, but initiators that need assurance can fall back to
 separate queries.
 
-An on-path attacker that can modify unvalidated DDR responses can add
+An attacker that can modify DDR responses can add
 or remove the "addr" SvcParamKey. Removing it causes the stub to send
 A and AAAA queries, which is harmless. Adding it causes the stub to
-send ADDR queries to a resolver that may not support them, which can
-result in the stub concluding that a name has no addresses;
-{{ddr}} limits this by restricting the signal to designated
-encrypted transports whose discovery has been verified. Probing results (see {{probing}})
+send ADDR queries to a resolver that may not support them. Because
+initiators fall back to separate queries on an empty or
+failed ADDR response (see {{receiving}}), the cost of such an attack is
+an extra round trip, not a failed resolution. Probing results (see {{probing}})
 can likewise be poisoned by an attacker able to spoof authoritative
 responses, with no worse effect than the same attacker could already
 achieve by spoofing A and AAAA responses.
@@ -486,12 +506,17 @@ registry group, from the range designated for QTYPEs and Meta-TYPEs
 | ---   | ---   | ---                    | ---           |
 | ADDR  | TBD1  | All address RRsets     | This document |
 
-ADDR affects how responders construct responses, so its processing is
-not "safe to simply discard" in the sense of {{Section 3.1.1 of
-RFC6895}}. Allocation is therefore requested through Standards Action
-rather than Expert Review. (Open issue: this conflicts with
-publication as Experimental; an Expert Review request using the
-template in {{template}} is an alternative.)
+This document is Experimental, so the allocation is requested through
+Expert Review {{Section 3.1.1 of RFC6895}}, using the template in
+{{template}}, rather than through Standards Action.
+
+{{Section 3.1.1 of RFC6895}} asks that a new Meta-TYPE be one whose
+processing is optional. ADDR meets the intent of that requirement in
+the following sense: an initiator only sends an ADDR query after
+discovering support (see {{discovery}}), and treats any unexpected
+response, including an empty one, as a reason to fall back to
+separate A and AAAA queries (see {{receiving}}). Software that does not
+implement ADDR is therefore never relied upon to process it correctly.
 
 IANA is also requested to update the "iana-dns-class-rr-type" YANG
 module as described in {{!RFC9108}}.
@@ -566,7 +591,9 @@ I. Does the proposal require/expect any changes in DNS
    processed as an unknown RRTYPE (see RFC 3597)?
 
    Yes. ADDR is a QTYPE; responders and resolvers must implement
-   it, and it is only used between components that do. See
+   it. Initiators discover support before using it and fall back
+   to A and AAAA queries when it is missing, so software that does
+   not implement it is never relied upon to process it. See
    draft-jabley-dnsop-addr-query, Section 4.
 
 J. Comments:
