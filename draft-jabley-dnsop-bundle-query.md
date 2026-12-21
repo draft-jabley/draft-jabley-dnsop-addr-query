@@ -36,13 +36,13 @@ informative:
 --- abstract
 
 A DNS client that wants to use a domain name usually needs several
-RRsets associated with it, such as A and AAAA for addresses, HTTPS
+RRSets associated with it, such as A and AAAA for addresses, HTTPS
 for web services, or MX for mail. Today the client has to decide for
-itself which RRsets to ask for, and asks for each of them using a
+itself which RRSets to ask for, and asks for each of them using a
 specific QTYPE.
 
 This document specifies BUNDLE, a pseudo query type. A query with
-QTYPE=BUNDLE asks the responder to return the RRsets that it considers
+QTYPE=BUNDLE asks the responder to return the RRSets that it considers
 most useful for the query name, in a single response. The selection is
 made by the responder, which may have context about the name that the
 client lacks.
@@ -57,7 +57,7 @@ that support is missing.
 # Introduction {#intro}
 
 The DNS {{!RFC1034}} {{!RFC1035}} publishes different kinds of
-information about a name in RRsets of different types. A client that
+information about a name in RRSets of different types. A client that
 wants to connect to a web service at a name typically sends queries
 for A and AAAA {{!RFC3596}}, and increasingly for HTTPS {{?RFC9460}}
 too, often in parallel {{?RFC8305}}. A client that wants to deliver
@@ -65,14 +65,14 @@ mail to a domain sends a query for MX, and then for the addresses of
 the mail exchangers it finds.
 
 The DNS Multiple QTYPEs mechanism {{!RFC10029}} allows a client to ask
-for several RRsets in a single query, by listing additional QTYPEs in
+for several RRSets in a single query, by listing additional QTYPEs in
 an EDNS(0) option. That mechanism leaves the choice of what to ask for
 entirely with the client.
 
 The responder is often better placed than the client to know which
-RRsets are useful for a name. An authoritative server that knows a
-name is a web service could return A, AAAA and HTTPS RRsets together;
-one that knows a name is a mail domain could return MX RRsets, the
+RRSets are useful for a name. An authoritative server that knows a
+name is a web service could return A, AAAA and HTTPS RRSets together;
+one that knows a name is a mail domain could return MX RRSets, the
 addresses of the mail exchangers, and related policy records. An
 authoritative server that synthesises addresses on the fly may know
 that a particular name is only reachable over one address family. A
@@ -80,16 +80,16 @@ client that enumerates A, AAAA and HTTPS cannot ask "what do I need to
 know about this name?"; it can only ask using specific QTYPEs.
 
 This document specifies a pseudo query type, BUNDLE, that asks that
-question. The responder decides which RRtypes constitute the most
+question. The responder decides which RRTypes constitute the most
 useful answer for the owner name, and returns them together.
 
 BUNDLE is not a replacement for {{RFC10029}}. A client that needs a
-specific set of RRsets should use that mechanism, or separate queries.
+specific set of RRSets should use that mechanism, or separate queries.
 BUNDLE is for the case where the client is content to let the
 responder decide.
 
 BUNDLE is not a revival of QTYPE=ANY. A responder to an ANY query may
-return any subset of the RRsets at the name, including a single
+return any subset of the RRSets at the name, including a single
 arbitrary one {{?RFC8482}}, so clients cannot rely on the response for
 anything, and support for ANY is being reduced further
 {{?I-D.jabley-dnsop-no-longer-support-any}}. BUNDLE does not use ANY
@@ -97,7 +97,7 @@ queries. A response to a BUNDLE query is the responder's deliberate
 selection of what is useful, and its size over UDP is bounded
 ({{udp}}).
 
-An early, narrower form of this mechanism, returning A and AAAA RRsets
+An early, narrower form of this mechanism, returning A and AAAA RRSets
 only, has been deployed on Cloudflare's authoritative DNS servers since
 around 2016; see {{deployment}}.
 
@@ -120,13 +120,13 @@ Responder:
   clients. A recursive resolver is both a responder and an initiator.
 
 Bundle:
-: The set of RRsets that a responder selects as most useful in
+: The set of RRSets that a responder selects as most useful in
   response to a BUNDLE query for a particular (QNAME, QCLASS). A bundle
-  has two parts: RRsets owned by the QNAME, which are returned in the
-  ANSWER section, and related RRsets owned by other names, which are
+  has two parts: RRSets owned by the QNAME, which are returned in the
+  ANSWER section, and related RRSets owned by other names, which are
   returned in the ADDITIONAL section.
 
-Address RRTYPE:
+Address RRType:
 : A or AAAA.
 
 Stream transport:
@@ -156,72 +156,74 @@ A responder, whether an authoritative server answering from its own
 data or a recursive resolver building a bundle itself
 ({{recursive}}), constructs a response as follows.
 
-1. An authoritative server that is not authoritative for the QNAME
-   returns a referral, as for any other QTYPE. If the QNAME owns a
-   CNAME RR, or is redirected by a DNAME RR {{!RFC6672}}, the responder
-   follows the chain of redirections as it would for any data RRTYPE,
+1. A responder that would not answer the query with data, such as an
+   authoritative server that is not authoritative for the QNAME,
+   responds as it would to a query with any other QTYPE, for example
+   with a referral or with REFUSED. If the QNAME owns a CNAME RR, or is
+   redirected by a DNAME RR {{!RFC6672}}, the responder
+   follows the chain of redirections as it would for any data RRType,
    placing the DNAME RRs and the CNAME RRs, including any synthesised
    from DNAME RRs, in the ANSWER section. "The QNAME" in the remaining
    steps then means the name at the end of the chain.
 
 2. The responder chooses the bundle by local policy. Absent any
-   policy, the bundle is every A and AAAA RRset at the QNAME. The
+   policy, the bundle is every A and AAAA RRSet at the QNAME. The
    bundle can contain:
 
-   - RRsets of data RRTYPEs that exist at the QNAME, or that the
-     responder would synthesise for it, including AAAA RRsets
+   - RRSets of data RRTypes that exist at the QNAME, or that the
+     responder would synthesise for it, including AAAA RRSets
      synthesised by DNS64 {{?RFC6147}};
 
-   - RRsets that additional section processing for those RRsets would
+   - RRSets that additional section processing for those RRSets would
      produce, such as the addresses of MX or HTTPS targets; and
 
-   - RRsets owned by other names related to the QNAME, such as names
+   - RRSets owned by other names related to the QNAME, such as names
      formed by prefixing it with underscore labels {{?RFC8552}}.
 
-   An authoritative server only includes RRsets owned by other names if
+   An authoritative server only includes RRSets owned by other names if
    they are in a zone for which it is authoritative.
 
-3. RRsets in the bundle owned by the QNAME go in the ANSWER section.
-   All other RRsets in the bundle go in the ADDITIONAL section, and
-   MUST NOT go in the ANSWER section. RRSIG RRs accompany each RRset
+3. RRSets in the bundle owned by the QNAME go in the ANSWER section.
+   All other RRSets in the bundle go in the ADDITIONAL section, and
+   MUST NOT go in the ANSWER section. RRSIG RRs accompany each RRSet
    when DO=1 {{!RFC4035}}. Nothing else goes in either section, apart
    from the OPT pseudo-RR {{!RFC6891}}.
 
-4. The responder includes no proofs of nonexistence for RRtypes it
+4. The responder includes no proofs of nonexistence for RRTypes it
    leaves out of the bundle, whether or not they exist.
 
-5. If the bundle contains no RRsets owned by the QNAME, the responder
-   responds as it would to a query for an RRTYPE that does not exist
+5. If the bundle contains no RRSets owned by the QNAME, the responder
+   responds as it would to a query for an RRType that does not exist
    at the QNAME: NXDOMAIN or NODATA, with the usual AUTHORITY section
    and proofs of nonexistence.
 
 ## BUNDLE over UDP {#udp}
 
-Over UDP, a bundle MUST contain only A and AAAA RRsets owned by the
+Over UDP, a bundle MUST contain only A and AAAA RRSets owned by the
 QNAME, together with any CNAME, DNAME and RRSIG RRs. A responder answering
 over UDP leaves everything else out, without setting TC=1.
 
-If the address RRsets do not all fit, the responder MAY leave out
-whole RRsets to make the response fit, and sets TC=1 only if no
-address RRset fits. A responder MUST NOT truncate an RRset.
+If the address RRSets do not all fit, the responder MAY leave out
+whole RRSets to make the response fit, and sets TC=1 only if no
+address RRSet fits. A responder MUST NOT truncate an RRSet.
 
 ## BUNDLE over Stream Transports
 
-Over a stream transport, the full bundle is returned. If the RRsets
+Over a stream transport, the full bundle is returned. If the RRSets
 that belong in the ANSWER section do not fit, the responder MAY leave
-out whole RRsets as for UDP. RRsets in the ADDITIONAL section MAY be
+out whole RRSets as for UDP. RRSets in the ADDITIONAL section MAY be
 left out to make the response fit.
 
 ## Failures and Extended DNS Errors {#errors}
 
-If a responder cannot obtain an RRset it would include in a bundle, it
-leaves that RRset out, returns the rest, and includes an Extended DNS
+If a responder cannot obtain an RRSet it would include in a bundle, it
+leaves that RRSet out, returns the rest, and includes an Extended DNS
 Error {{!RFC8914}} for each failure, with the INFO-CODE it would have
-returned for a query for that RRset alone, such as 22 (No Reachable
-Authority). The EXTRA-TEXT field SHOULD give the owner name and RRTYPE
-of the RRset concerned, for RRsets destined for either section.
+returned for a query for that RRSet alone, such as 22 (No Reachable
+Authority). The EXTRA-TEXT field SHOULD give the owner name and RRType
+of the RRSet concerned, for RRSets destined for either section.
 
-If no RRset owned by the QNAME can be obtained because of such
+If no RRSet owned by the QNAME can be obtained because of such
 failures, the responder returns SERVFAIL, with the same Extended DNS
 Errors.
 
@@ -229,57 +231,61 @@ Errors.
 
 A recursive resolver handles BUNDLE queries as follows.
 
-1. If it cannot answer a BUNDLE query from its cache, and has
-   discovered that the authoritative servers for the QNAME support
-   BUNDLE ({{discovery}}), it sends them a BUNDLE query and returns the
-   bundle it receives.
+1. If a recursive resolver cannot answer a BUNDLE query from its cache,
+   and has discovered that the authoritative servers for the QNAME
+   support BUNDLE ({{discovery}}), the resolver sends them a BUNDLE
+   query and returns the bundle it receives.
 
-2. If it cannot answer from its cache and has not discovered support,
-   it builds the bundle itself, as described in {{auth}}, sending
-   queries for any RRsets in the bundle that it does not hold.
+2. If a recursive resolver cannot answer a BUNDLE query from its cache
+   and has not discovered support, the resolver builds the bundle
+   itself, as described in {{auth}}, sending queries for any RRSets in
+   the bundle that it does not hold.
 
-3. When building a bundle itself, its policy MAY be informed by the
-   RRsets it already holds in its cache for the QNAME, or by the
-   RRtypes its clients commonly query for at that name. Absent any such
-   policy, the bundle is the A and AAAA RRsets.
+3. When a recursive resolver builds a bundle itself, the resolver's
+   policy MAY be informed by the RRSets it already holds in its cache
+   for the QNAME, or by the RRTypes its clients commonly query for at
+   that name. Absent any such policy, the bundle is the A and AAAA
+   RRSets.
 
-4. It caches the RRsets in a BUNDLE response from an authoritative
-   server as if they had been received in responses to queries for
-   their own types, subject to {{Section 5.4.1 of !RFC2181}}.
+4. A recursive resolver caches the RRSets in a BUNDLE response from an
+   authoritative server as if they had been received in responses to
+   queries for their own types, subject to {{Section 5.4.1 of
+   !RFC2181}}.
 
-5. It MAY cache the composition of a bundle received from an
-   authoritative server, for no longer than the smallest TTL in the
-   bundle, and use it to answer later BUNDLE queries from cache.
+5. A recursive resolver MAY cache the composition of a bundle received
+   from an authoritative server, for no longer than the smallest TTL in
+   the bundle, and use it to answer later BUNDLE queries from cache.
 
-6. If it would send a BUNDLE query to the authoritative servers
-   (point 1), it MUST NOT instead answer by assembling a bundle from
-   cached RRsets of its own choosing.
+6. A recursive resolver that would send a BUNDLE query to the
+   authoritative servers (point 1) MUST NOT instead answer by
+   assembling a bundle from cached RRSets of its own choosing.
 
-7. It MAY remove RRsets from a bundle received from an authoritative
-   server.
+7. A recursive resolver MAY remove RRSets from a bundle received from
+   an authoritative server.
 
-8. It applies to a bundle any filtering it applies to individual
-   responses, such as DNS rebinding protection or response policy
-   zones.
+8. A recursive resolver applies to a bundle any filtering it applies to
+   individual responses, such as DNS rebinding protection or response
+   policy zones.
 
-9. It MUST NOT add RRsets to a bundle received from an authoritative
-   server, other than AAAA RRsets synthesised by DNS64.
+9. A recursive resolver MUST NOT add RRSets to a bundle received from
+   an authoritative server, other than AAAA RRSets synthesised by
+   DNS64.
 
 ## Receiving BUNDLE Responses {#receiving}
 
-An initiator that receives a NOERROR response with at least one RRset
+An initiator that receives a NOERROR response with at least one RRSet
 owned by the QNAME in the ANSWER section treats the bundle as the
 responder's selection of what is useful. It SHOULD NOT send separate
-queries for address RRTYPEs absent from a bundle that contains an
-address RRset, and MAY send separate queries for anything else it
-needs. It MAY use RRsets in the ADDITIONAL section, subject to the
+queries for address RRTypes absent from a bundle that contains an
+address RRSet, and MAY send separate queries for anything else it
+needs. It MAY use RRSets in the ADDITIONAL section, subject to the
 usual rules for additional data, and MUST NOT treat their absence as
 meaningful.
 
-An initiator MUST fall back to separate queries for the RRTYPEs it
+An initiator MUST fall back to separate queries for the RRTypes it
 needs if it receives:
 
-- a NOERROR response with no RRset owned by the QNAME in the ANSWER
+- a NOERROR response with no RRSet owned by the QNAME in the ANSWER
   section; or
 
 - SERVFAIL, NOTIMP, FORMERR or REFUSED, or no response.
@@ -319,7 +325,7 @@ A DNS server that supports BUNDLE includes the "bundle" SvcParamKey
 malformed. It describes how the server handles queries, not a
 transport, and applies to every transport by which the server can be
 reached, including unencrypted UDP and TCP. A client that understands
-"bundle" honours it in any SVCB RR in the RRset. A server with no
+"bundle" honours it in any SVCB RR in the RRSet. A server with no
 encrypted transport can publish an SVCB RR with "bundle" and no
 "alpn"; clients that do not understand "bundle" treat that RR as
 incompatible ({{Section 4.1 of RFC9461}}) and ignore it.
@@ -334,7 +340,7 @@ _dns.ns1.example.net.   3600  IN  SVCB  1 . bundle
 A stub resolver MAY act on "bundle" seen in _dns.resolver.arpa without
 Verified Discovery ({{Section 4.2 of RFC9462}}). A recursive resolver
 MAY send BUNDLE queries to every address of a nameserver whose SVCB
-RRset includes "bundle".
+RRSet includes "bundle".
 
 A server that advertises "bundle" MUST support BUNDLE on every
 address and transport the advertisement covers, including every
@@ -348,7 +354,7 @@ responder MAY probe it:
 1. The next time it needs to send a query for A or AAAA to the
    responder, it sends queries for A, AAAA and BUNDLE in parallel.
 
-2. If the BUNDLE response is NOERROR, every A and AAAA RRset in it
+2. If the BUNDLE response is NOERROR, every A and AAAA RRSet in it
    matches the separate responses, and it is not empty when the
    separate responses were not, the responder supports BUNDLE.
 
@@ -369,12 +375,12 @@ The examples below show the output of the ISC "dig" utility, edited
 for brevity. Signatures and other long values are elided as "[...]".
 The first two examples show responses received over a stream
 transport. Over UDP, the responder would have returned only the A and
-AAAA RRsets owned by the QNAME (see {{udp}}).
+AAAA RRSets owned by the QNAME (see {{udp}}).
 
 ## A Web Service
 
 The authoritative server knows that www.example.com is a web service,
-and returns its addresses and its HTTPS RRset.
+and returns its addresses and its HTTPS RRSet.
 
 ~~~
 ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4055
@@ -398,7 +404,7 @@ www.example.com.  300  IN  RRSIG  HTTPS 14 3 300 [...]
 ## A Mail Domain
 
 The authoritative server knows that example.org is a mail domain, and
-returns its MX RRset, the addresses of the mail exchanger, and its
+returns its MX RRSet, the addresses of the mail exchanger, and its
 MTA-STS {{?RFC8461}} and SMTP TLS Reporting {{?RFC8460}} policy
 records in the ADDITIONAL section.
 
@@ -423,7 +429,7 @@ _smtp._tls.example.org. 3600 IN  TXT   "v=TLSRPTv1; rua=[...]"
 
 A recursive resolver that does not know whether the authoritative
 servers for example.com support BUNDLE builds the bundle itself. The
-AAAA query fails, so the resolver returns the A RRset with an Extended
+AAAA query fails, so the resolver returns the A RRSet with an Extended
 DNS Error.
 
 ~~~
@@ -449,43 +455,50 @@ nothing until those resolvers learn of it, through configuration, the
 SVCB advertisement in {{svcb}}, or probing.
 
 A responder that applies policy to the bundle should bear in mind that
-clients sending separate queries will still see every RRset. BUNDLE
+clients sending separate queries will still see every RRSet. BUNDLE
 does not provide a way to hide data.
 
-Anything in a bundle beyond address RRsets is only delivered over
+Anything in a bundle beyond address RRSets is only delivered over
 stream transports (see {{udp}}). Initiators that want the full bundle,
-such as mail transfer agents looking up MX RRsets, need to use a
+such as mail transfer agents looking up MX RRSets, need to use a
 stream transport.
 
 # Security Considerations
 
+## Amplification
+
 BUNDLE responses are larger than responses to queries for single
-RRTYPEs, and the related RRsets permitted in the ADDITIONAL section
+RRTypes, and the related RRSets permitted in the ADDITIONAL section
 make them larger still. Over UDP this is limited by {{udp}} to
 the size of a combined A and AAAA response, an amplification potential
 that is modest and much smaller than that of an ANY query answered in
-full.
-Larger bundles are only returned over stream transports, which are not
+full. Larger bundles are only returned over stream transports, which are not
 useful for reflection attacks. Responders MAY also answer any BUNDLE
 query over UDP with TC=1.
 
-With DNSSEC, each RRset in a BUNDLE response carries its own
+With DNSSEC, each RRSet in a BUNDLE response carries its own
 signatures, so responses for signed zones are larger again, and more
 so for signature algorithms that produce large signatures.
 
+## Resolver Workload
+
 A recursive resolver that builds a bundle itself (see {{recursive}})
 does more upstream work per client query than it would for a single
-RRTYPE. This is comparable to the work a client causes by sending the
+RRType. This is comparable to the work a client causes by sending the
 separate queries itself.
 
+## Integrity of a Bundle
+
 The composition of a bundle is not protected by DNSSEC: a validating
-initiator can verify each RRset that is present, but cannot tell
-whether an RRset was omitted by the authoritative server or removed on
-the way. An attacker on the path could remove an RRset to steer a
+initiator can verify each RRSet that is present, but cannot tell
+whether an RRSet was omitted by the authoritative server or removed on
+the way. An attacker on the path could remove an RRSet to steer a
 client, for example towards a particular address family. An attacker
 in that position can already block queries for individual types, so
 this does not introduce a new capability, but initiators that need
 assurance can send separate queries.
+
+## Tampering with Discovery
 
 An attacker that can modify SVCB responses can add or remove the
 "bundle" SvcParamKey. Removing it causes initiators to send separate
@@ -507,7 +520,7 @@ Meta-TYPEs (128-255), as follows:
 
 | TYPE    | Value | Meaning                               | Reference     |
 | ---     | ---   | ---                                   | ---           |
-| BUNDLE  | TBD1  | RRsets the responder considers useful | This document |
+| BUNDLE  | TBD1  | RRSets the responder considers useful | This document |
 
 This document is Experimental, so the allocation is requested through
 Expert Review ({{Section 3.1.1 of RFC6895}}), using the template in
@@ -540,7 +553,7 @@ This appendix explains some of the choices made in {{specification}}.
 
 ## Why the Responder Chooses
 
-{{RFC10029}} lets a client ask for several RRtypes at once, but the
+{{RFC10029}} lets a client ask for several RRTypes at once, but the
 client must still know what to ask for. The authoritative server often
 knows better: that a name is a web service, a mail domain, or reachable
 over only one address family. BUNDLE lets the client ask "what do I
@@ -561,22 +574,22 @@ discovery and mandatory fallback, avoids that ambiguity.
 ## Why There Are No Proofs of Nonexistence
 
 A bundle is a selection of useful data, not an answer to a set of
-questions. A missing RRtype might not exist, or might simply not have
+questions. A missing RRType might not exist, or might simply not have
 been selected; proofs of nonexistence for some types and positive data
 for others would mix two different ideas. A client that needs to know
-whether a particular RRtype exists can ask for it directly.
+whether a particular RRType exists can ask for it directly.
 
 ## Why Resolvers May Remove but Not Add
 
 A resolver may know things about its clients' network that the
 authoritative server does not, and already filters responses for
-reasons such as DNS rebinding protection. Removing RRsets does to the
+reasons such as DNS rebinding protection. Removing RRSets does to the
 client only what the authoritative server could have done. Adding
-RRsets would override a deliberate omission by the authoritative
+RRSets would override a deliberate omission by the authoritative
 server, which defeats the purpose of letting it choose.
 
 This rule cannot be enforced by DNSSEC: signatures cover individual
-RRsets, not the composition of a bundle, so a genuine RRset added by a
+RRSets, not the composition of a bundle, so a genuine RRSet added by a
 resolver would validate. A stub resolver cannot tell whether an
 omission was made by the authoritative server or by its resolver, but
 this is no different from the trust a stub already places in its
@@ -587,7 +600,7 @@ trusts.
 
 ## Why UDP Carries Only Addresses
 
-Limiting UDP responses to address RRsets keeps their size close to
+Limiting UDP responses to address RRSets keeps their size close to
 that of a combined A and AAAA response, which is the deployed behaviour
 described in {{deployment}} and has modest amplification potential.
 Larger bundles go over stream transports, consistent with the general
@@ -608,7 +621,7 @@ or a poisoned probe, costs no more than that. The price is extra
 queries for names that have no data at all.
 
 Discovery through _dns SVCB RRs reuses an existing mechanism. For
-authoritative servers, the SVCB RRset can be signed and cached, and a
+authoritative servers, the SVCB RRSet can be signed and cached, and a
 resolver that already looks it up to discover encrypted transports
 pays nothing extra.
 
@@ -616,8 +629,8 @@ pays nothing extra.
 
 A recursive resolver that builds a bundle itself has no view of the
 authoritative server's policy, but often has a good view of what its
-clients want: the RRtypes they commonly query for at a name, and the
-RRsets it already holds in its cache. Using that to choose a bundle
+clients want: the RRTypes they commonly query for at a name, and the
+RRSets it already holds in its cache. Using that to choose a bundle
 gives clients a useful answer without waiting for authoritative
 servers to deploy BUNDLE.
 
@@ -660,7 +673,7 @@ future, but does nothing for software already deployed.
 # Deployment {#deployment}
 
 Cloudflare's authoritative DNS servers have answered queries with
-QTYPE 65535 with the A and AAAA RRsets for the QNAME since around
+QTYPE 65535 with the A and AAAA RRSets for the QNAME since around
 2016. That behaviour corresponds to BUNDLE with the default policy
 described in {{auth}}, but predates and differs in detail from this
 specification. Value 65535 is reserved in the RR TYPEs registry and is
