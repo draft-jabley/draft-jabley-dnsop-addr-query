@@ -231,41 +231,45 @@ Errors.
 
 A recursive resolver handles BUNDLE queries as follows.
 
-1. If it cannot answer a BUNDLE query from its cache, and has
-   discovered that the authoritative servers for the QNAME support
-   BUNDLE ({{discovery}}), it sends them a BUNDLE query and returns the
-   bundle it receives.
+1. If a recursive resolver cannot answer a BUNDLE query from its cache,
+   and has discovered that the authoritative servers for the QNAME
+   support BUNDLE ({{discovery}}), the resolver sends them a BUNDLE
+   query and returns the bundle it receives.
 
-2. If it cannot answer from its cache and has not discovered support,
-   it builds the bundle itself, as described in {{auth}}, sending
-   queries for any RRSets in the bundle that it does not hold.
+2. If a recursive resolver cannot answer a BUNDLE query from its cache
+   and has not discovered support, the resolver builds the bundle
+   itself, as described in {{auth}}, sending queries for any RRSets in
+   the bundle that it does not hold.
 
-3. When building a bundle itself, its policy MAY be informed by the
-   RRSets it already holds in its cache for the QNAME, or by the
-   RRTypes its clients commonly query for at that name. Absent any such
-   policy, the bundle is the A and AAAA RRSets.
+3. When a recursive resolver builds a bundle itself, the resolver's
+   policy MAY be informed by the RRSets it already holds in its cache
+   for the QNAME, or by the RRTypes its clients commonly query for at
+   that name. Absent any such policy, the bundle is the A and AAAA
+   RRSets.
 
-4. It caches the RRSets in a BUNDLE response from an authoritative
-   server as if they had been received in responses to queries for
-   their own types, subject to {{Section 5.4.1 of !RFC2181}}.
+4. A recursive resolver caches the RRSets in a BUNDLE response from an
+   authoritative server as if they had been received in responses to
+   queries for their own types, subject to {{Section 5.4.1 of
+   !RFC2181}}.
 
-5. It MAY cache the composition of a bundle received from an
-   authoritative server, for no longer than the smallest TTL in the
-   bundle, and use it to answer later BUNDLE queries from cache.
+5. A recursive resolver MAY cache the composition of a bundle received
+   from an authoritative server, for no longer than the smallest TTL in
+   the bundle, and use it to answer later BUNDLE queries from cache.
 
-6. If it would send a BUNDLE query to the authoritative servers
-   (point 1), it MUST NOT instead answer by assembling a bundle from
-   cached RRSets of its own choosing.
+6. A recursive resolver that would send a BUNDLE query to the
+   authoritative servers (point 1) MUST NOT instead answer by
+   assembling a bundle from cached RRSets of its own choosing.
 
-7. It MAY remove RRSets from a bundle received from an authoritative
-   server.
+7. A recursive resolver MAY remove RRSets from a bundle received from
+   an authoritative server.
 
-8. It applies to a bundle any filtering it applies to individual
-   responses, such as DNS rebinding protection or response policy
-   zones.
+8. A recursive resolver applies to a bundle any filtering it applies to
+   individual responses, such as DNS rebinding protection or response
+   policy zones.
 
-9. It MUST NOT add RRSets to a bundle received from an authoritative
-   server, other than AAAA RRSets synthesised by DNS64.
+9. A recursive resolver MUST NOT add RRSets to a bundle received from
+   an authoritative server, other than AAAA RRSets synthesised by
+   DNS64.
 
 ## Receiving BUNDLE Responses {#receiving}
 
